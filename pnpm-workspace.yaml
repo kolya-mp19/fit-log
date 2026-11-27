@@ -1,2 +1,14 @@
 packages:
   - apps/*
+
+overrides:
+  # TipTap extensions pulled in by AdminJS need the matching Core and PM APIs.
+  '@adminjs/design-system@4.1.1>@tiptap/core': '2.27.3'
+  '@adminjs/design-system@4.1.1>@tiptap/pm': '2.27.3'
+  '@tiptap/starter-kit@2.1.13>@tiptap/core': '2.27.3'
+
+allowBuilds:
+  '@prisma/client': false
+  '@prisma/engines': true
+  'esbuild@0.25.12': true
+  prisma: false

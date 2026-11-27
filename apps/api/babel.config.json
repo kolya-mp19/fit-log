@@ -1,6 +1,11 @@
 {
-  "plugins": [
-    ["@babel/plugin-proposal-decorators", { "version": "legacy" }],
-    "@babel/plugin-transform-modules-commonjs"
+  "overrides": [
+    {
+      "test": "./src",
+      "plugins": [
+        ["@babel/plugin-proposal-decorators", { "version": "legacy" }],
+        "@babel/plugin-transform-modules-commonjs"
+      ]
+    }
   ]
 }
