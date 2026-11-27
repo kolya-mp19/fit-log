@@ -1,0 +1,4 @@
+[mcp_servers.antd]
+command = "npx"
+args = ["--yes", "@ant-design/cli@6.7.2", "mcp"]
+startup_timeout_sec = 60
