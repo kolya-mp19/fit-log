@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Fit Log: реализация задачи'
+  short_description: 'Реализация одной задачи с архитектурой и проверками'
+  default_prompt: 'Используй $fit-log-implement для реализации одной задачи: <описание или путь к задаче>.'
