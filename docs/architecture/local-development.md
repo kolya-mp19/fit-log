@@ -44,14 +44,18 @@ pnpm --dir web run api:check
 
 ## Проверки
 
-Проверки каркаса запускаются из того же каталога.
+Prettier использует общий конфиг в корне репозитория. Команда `format` применяет его к исходникам пакета, а `format:check` проверяет формат. Сгенерированный TypeScript-контракт проверяется командой `api:check`.
 
 ```powershell
+pnpm --dir api run format:check
+pnpm --dir web run format:check
 pnpm --dir api run lint
+pnpm --dir web run lint
 pnpm --dir api run test
 pnpm --dir api run test:e2e
-pnpm --dir web run lint
 ```
+
+В Nest Oxlint проверяет код с учётом типов. Во фронтенде встроенные правила Oxlint для React проверяют вызовы хуков и полноту зависимостей эффектов.
 
 ## Целевой порядок запуска первого сценария
 

@@ -1,28 +1,29 @@
-import { useState } from 'react'
-import { getApiHealth } from './api/health'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from 'react';
+import { getApiHealth } from './api/health';
+import heroImg from './assets/hero.png';
+import reactLogo from './assets/react.svg';
+import viteLogo from './assets/vite.svg';
+import './App.css';
 
 const apiStatusMessages = {
   idle: '',
   checking: 'Проверяем соединение…',
   ok: 'API доступен',
   error: 'API недоступен',
-}
+};
 
 function App() {
-  const [count, setCount] = useState(0)
-  const [apiStatus, setApiStatus] = useState<keyof typeof apiStatusMessages>('idle')
+  const [count, setCount] = useState(0);
+  const [apiStatus, setApiStatus] =
+    useState<keyof typeof apiStatusMessages>('idle');
 
   async function checkApi() {
-    setApiStatus('checking')
+    setApiStatus('checking');
     try {
-      await getApiHealth()
-      setApiStatus('ok')
+      await getApiHealth();
+      setApiStatus('ok');
     } catch {
-      setApiStatus('error')
+      setApiStatus('error');
     }
   }
 
@@ -144,7 +145,7 @@ function App() {
       <div className="ticks"></div>
       <section id="spacer"></section>
     </>
-  )
+  );
 }
 
-export default App
+export default App;

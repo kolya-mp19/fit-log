@@ -1,0 +1,4 @@
+**/coverage/
+**/dist/
+**/pnpm-lock.yaml
+/web/src/api/contract.d.ts
