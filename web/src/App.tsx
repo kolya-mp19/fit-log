@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getApiHealth } from './api/health';
+import { Button } from './shared/ui-kit';
 import heroImg from './assets/hero.png';
 import reactLogo from './assets/react.svg';
 import viteLogo from './assets/vite.svg';
@@ -41,21 +42,21 @@ function App() {
             Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
           </p>
         </div>
-        <button
-          type="button"
-          className="counter"
+        <Button
+          htmlType="button"
           onClick={() => setCount((count) => count + 1)}
         >
           Count is {count}
-        </button>
-        <button
-          type="button"
-          className="counter"
+        </Button>
+        <Button
+          htmlType="button"
+          type="primary"
+          loading={apiStatus === 'checking'}
           disabled={apiStatus === 'checking'}
           onClick={() => void checkApi()}
         >
           Проверить API
-        </button>
+        </Button>
         <p role="status">{apiStatusMessages[apiStatus]}</p>
       </section>
 

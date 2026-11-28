@@ -14,11 +14,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "antd": "^6.7.2",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@ant-design/cli": "^6.7.2",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

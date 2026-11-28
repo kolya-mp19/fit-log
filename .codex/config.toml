@@ -1,0 +1,4 @@
+[mcp_servers.antd]
+command = "node"
+args = ["web/scripts/antd-mcp.mjs"]
+startup_timeout_sec = 30
