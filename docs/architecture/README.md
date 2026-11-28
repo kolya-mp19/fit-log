@@ -23,9 +23,16 @@ Fit Log — личный дневник силовых тренировок. А�
 
 Решения, определяющие поведение нескольких частей продукта, приведены в [журнале ADR][adr]. Границы первой версии и общие условия приёмки описаны в [требованиях][requirements].
 
+## Техническая документация
+
+- [Технический обзор][technical] описывает компоненты, границы модулей и контракт первого сценария.
+- [Локальное окружение][local] описывает запуск с чистого клона и порядок подготовки PostgreSQL и Mailpit.
+
 [accounts]: ../requirements/accounts/index.md
 [diary]: ../requirements/diary/index.md
 [catalog]: ../requirements/exercise-catalog/index.md
 [progress]: ../requirements/progress/index.md
 [adr]: adr/README.md
 [requirements]: ../requirements/README.md
+[technical]: technical-overview.md
+[local]: local-development.md

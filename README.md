@@ -4,7 +4,7 @@ Fit Log — личный дневник силовых тренировок. А�
 
 ## Локальный запуск
 
-Открой PowerShell в корне репозитория, собери React и запусти Nest.
+Перед первым запуском установи зависимости по [инструкции для чистого клона][local-development]. Затем в PowerShell из корня репозитория собери React и запусти Nest.
 
 ```powershell
 pnpm --dir web run build
@@ -27,6 +27,7 @@ Nest раздаёт сборку React из `web/dist` и отвечает на 
 
 [local-web]: http://localhost:3000/
 [local-api]: http://localhost:3000/api
+[local-development]: docs/architecture/local-development.md
 [requirements]: docs/requirements/README.md
 [acceptance]: docs/requirements/acceptance.md
 [context]: CONTEXT.md
