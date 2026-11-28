@@ -2,7 +2,7 @@
 
 ## Текущий каркас
 
-React и TypeScript находятся в `web/`. Vite собирает интерфейс в `web/dist`. API расположен в `api/` и использует NestJS и TypeScript в режиме ESM. Один процесс Nest раздаёт интерфейс на `http://localhost:3000/`, возвращает `index.html` для клиентских маршрутов и отвечает `Hello World!` на `GET /api`. Команды описаны в [инструкции для чистого клона][local].
+React и TypeScript находятся в `web/`. Vite собирает интерфейс в `web/dist`. API расположен в `api/` и использует NestJS и TypeScript в режиме ESM. Один процесс Nest раздаёт интерфейс на `http://localhost:3000/`, возвращает `index.html` для клиентских маршрутов и отвечает `Hello World!` на `GET /api`. Кнопка «Проверить API» вызывает `GET /api/health` через типизированный клиент. Nest экспортирует OpenAPI, из которого генерируются типы для React. Команды описаны в [инструкции для чистого клона][local], устройство контракта — в [ADR-0006].
 
 ## Целевая архитектура первой версии
 
@@ -60,10 +60,12 @@ React и TypeScript находятся в `web/`. Vite собирает инте
 ## Связанные документы
 
 - [ADR-0005] — аутентификация, сессии и проверки доступа.
+- [ADR-0006] — HTTP-контракты и типизированный клиент.
 - [Обзор продукта][product] — участники и обязанности частей Fit Log.
 - [Локальное окружение][local] — запуск с чистого клона.
 
 [ADR-0005]: adr/ADR-0005-authentication-and-access.md
+[ADR-0006]: adr/ADR-0006-typed-http-api.md
 [product]: README.md
 [local]: local-development.md
 [local-first-stage]: local-development.md#целевой-порядок-запуска-первого-сценария

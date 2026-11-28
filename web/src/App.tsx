@@ -1,11 +1,30 @@
 import { useState } from 'react'
+import { getApiHealth } from './api/health'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
 
+const apiStatusMessages = {
+  idle: '',
+  checking: 'Проверяем соединение…',
+  ok: 'API доступен',
+  error: 'API недоступен',
+}
+
 function App() {
   const [count, setCount] = useState(0)
+  const [apiStatus, setApiStatus] = useState<keyof typeof apiStatusMessages>('idle')
+
+  async function checkApi() {
+    setApiStatus('checking')
+    try {
+      await getApiHealth()
+      setApiStatus('ok')
+    } catch {
+      setApiStatus('error')
+    }
+  }
 
   return (
     <>
@@ -28,6 +47,15 @@ function App() {
         >
           Count is {count}
         </button>
+        <button
+          type="button"
+          className="counter"
+          disabled={apiStatus === 'checking'}
+          onClick={() => void checkApi()}
+        >
+          Проверить API
+        </button>
+        <p role="status">{apiStatusMessages[apiStatus]}</p>
       </section>
 
       <div className="ticks"></div>

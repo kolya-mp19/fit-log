@@ -7,9 +7,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "api:generate": "pnpm --dir ../api run openapi:export && pnpm --dir openapi run generate",
+    "api:check": "pnpm --dir ../api run openapi:export && pnpm --dir openapi run generate --check",
     "preview": "vite preview"
   },
   "dependencies": {
+    "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

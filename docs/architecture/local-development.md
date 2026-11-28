@@ -16,7 +16,33 @@ pnpm --dir web run build
 pnpm --dir api run start:dev
 ```
 
-Сборку React можно открыть на [localhost:3000][app], а ответ `Hello World!` — на [localhost:3000/api][api]. После изменений React снова выполни сборку `web`. Сервер останавливается по `Ctrl+C` в терминале запуска.
+Сборку React можно открыть на [localhost:3000][app], а ответ `Hello World!` — на [localhost:3000/api][api]. Кнопка «Проверить API» запрашивает `GET /api/health` и показывает состояние соединения. Сервер останавливается по `Ctrl+C` в терминале запуска.
+
+## Разработка React через Vite
+
+Запусти Nest и Vite в отдельных терминалах.
+
+```powershell
+pnpm --dir api run start:dev
+pnpm --dir web run dev
+```
+
+Открой адрес, который напечатал Vite, обычно [localhost:5173][vite]. Vite передаёт запросы `/api` на `http://127.0.0.1:3000`. Если Nest использует другой порт, задай `FIT_LOG_API_ORIGIN` в терминале Vite перед запуском. Например, `$env:FIT_LOG_API_ORIGIN = 'http://127.0.0.1:3001'`.
+
+## Обновление HTTP-контрактов
+
+После изменения маршрута, параметров или ответа обнови описание в Nest. Используй схему Zod для проверки входных данных и укажи в OpenAPI статусы и схемы ответов. Обнови типы в `web/src/api/contract.d.ts` и включи их в тот же коммит.
+
+```powershell
+pnpm --dir web run api:generate
+pnpm --dir web run api:check
+```
+
+Установи зависимости обоих пакетов перед запуском этих команд. Экспорт использует Nest в режиме предварительного просмотра. Он пишет промежуточный OpenAPI JSON в `api/node_modules/.cache/openapi/openapi.json` и работает без запущенного Nest, PostgreSQL и Mailpit. Команда `api:check` завершится с ошибкой, если сохранённые типы устарели. Такой же командой можно проверять контракт в CI.
+
+Пакет `web/openapi` устанавливается вместе с зависимостями `web/` и использует TypeScript 5 для генерации. Приложение React собирается своим компилятором TypeScript 7.
+
+## Проверки
 
 Проверки каркаса запускаются из того же каталога.
 
@@ -42,3 +68,4 @@ pnpm --dir web run lint
 
 [api]: http://localhost:3000/api
 [app]: http://localhost:3000/
+[vite]: http://localhost:5173/

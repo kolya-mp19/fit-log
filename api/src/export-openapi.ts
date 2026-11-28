@@ -1,0 +1,23 @@
+import { writeFile } from 'node:fs/promises';
+import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { configureHttpApp } from './app-http.js';
+import { AppModule } from './app.module.js';
+
+const app = await NestFactory.create(AppModule, {
+  preview: true,
+  logger: false,
+  abortOnError: false,
+});
+
+try {
+  configureHttpApp(app);
+  const config = new DocumentBuilder().setTitle('Fit Log API').build();
+  const document = SwaggerModule.createDocument(app, config);
+  await writeFile(
+    new URL('./openapi.json', import.meta.url),
+    JSON.stringify(document, null, 2) + '\n',
+  );
+} finally {
+  await app.close();
+}

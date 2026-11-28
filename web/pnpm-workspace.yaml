@@ -1,0 +1,4 @@
+packages:
+  - openapi
+
+resolvePeersFromWorkspaceRoot: false

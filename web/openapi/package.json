@@ -1,0 +1,11 @@
+{
+  "name": "fit-log-openapi",
+  "private": true,
+  "scripts": {
+    "generate": "openapi-typescript ../../api/node_modules/.cache/openapi/openapi.json -o ../src/api/contract.d.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

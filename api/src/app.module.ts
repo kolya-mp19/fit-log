@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { Module } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
 import { ServeStaticModule } from '@nestjs/serve-static';
+import { apiPath } from './app-http.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 
@@ -19,7 +20,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
     ServeStaticModule.forRoot({
       rootPath: resolve(import.meta.dirname, '../../web/dist'),
-      exclude: /^\/api(?:\/|$)/,
+      exclude: apiPath,
     }),
   ],
   controllers: [AppController],
