@@ -14,3 +14,5 @@ The React Compiler is not enabled on this template because of its impact on dev 
 ## Проверка кода
 
 Команды Oxlint и общего Prettier описаны в [инструкции по локальной разработке](../docs/architecture/local-development.md#проверки).
+
+Пользователь проверяет работу фронтенда вручную в браузере по [сценариям приёмки](../docs/requirements/acceptance.md).
