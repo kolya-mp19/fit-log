@@ -1,0 +1,2861 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Fit Log</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;500;600;700&family=Sofia+Sans+Extra+Condensed:wght@600;800;900&display=swap&subset=cyrillic"
+    />
+    <style>
+      /* Layout: one product, three screens. Numbers of sets are the visual hero: plan values look pencilled (dashed, grey), done values look stamped (heavy condensed ink). */
+      :root {
+        --chalk: #eceff1; /* page ground, cool magnesia white */
+        --sheet: #ffffff; /* working surfaces */
+        --ink: #1a1e25; /* text and completed workouts */
+        --steel: #5b6470; /* secondary text, pencilled plan values */
+        --rule: #d2d8de;
+        --signal: #ffc62e; /* safety yellow: primary action, unfinished workouts */
+        --signal-hover: #ffd35c;
+        --signal-tint: #fff3cc;
+        --signal-edge: #e0a815;
+        --on-signal: #1a1e25;
+        --alert: #c2302b;
+        --alert-tint: #fbe8e6;
+        --on-alert: #ffffff;
+        --focus: #1a1e25;
+        --hero-bg: #1a1e25;
+        --hero-fg: #eceff1;
+        --hero-dim: #8b95a3;
+        --shade: rgba(26, 30, 37, 0.45);
+
+        --f-display:
+          'Sofia Sans Extra Condensed', 'Arial Narrow', 'Roboto Condensed',
+          sans-serif;
+        --f-body:
+          'Sofia Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+        --t-xs: 13px;
+        --t-sm: 14px;
+        --t-md: 16px;
+        --t-lg: 19px;
+        --t-xl: 24px;
+        --t-2xl: 34px;
+        --t-3xl: 52px;
+        --gutter-l: max(16px, env(safe-area-inset-left, 0px));
+        --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --chalk: #15181d;
+          --sheet: #1f232a;
+          --ink: #e8ebee;
+          --steel: #9aa3ae;
+          --rule: #343a44;
+          --signal: #ffc62e;
+          --signal-hover: #ffd35c;
+          --signal-tint: #3a3214;
+          --signal-edge: #8c6e12;
+          --on-signal: #1a1e25;
+          --alert: #ff7a6e;
+          --alert-tint: #3b1f1d;
+          --on-alert: #1d0c0b;
+          --focus: #ffc62e;
+          --hero-bg: #22272f;
+          --hero-fg: #e8ebee;
+          --hero-dim: #8b95a3;
+          --shade: rgba(0, 0, 0, 0.6);
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme='dark'] {
+        --chalk: #15181d;
+        --sheet: #1f232a;
+        --ink: #e8ebee;
+        --steel: #9aa3ae;
+        --rule: #343a44;
+        --signal: #ffc62e;
+        --signal-hover: #ffd35c;
+        --signal-tint: #3a3214;
+        --signal-edge: #8c6e12;
+        --on-signal: #1a1e25;
+        --alert: #ff7a6e;
+        --alert-tint: #3b1f1d;
+        --on-alert: #1d0c0b;
+        --focus: #ffc62e;
+        --hero-bg: #22272f;
+        --hero-fg: #e8ebee;
+        --hero-dim: #8b95a3;
+        --shade: rgba(0, 0, 0, 0.6);
+        color-scheme: dark;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--chalk);
+        color: var(--ink);
+        font: 400 var(--t-md)/1.5 var(--f-body);
+        -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      ol,
+      figure {
+        margin: 0;
+      }
+      ul,
+      ol {
+        padding: 0;
+        list-style: none;
+      }
+      h1,
+      h2,
+      h3 {
+        text-wrap: balance;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      :focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .gutter {
+        padding-left: var(--gutter-l);
+        padding-right: var(--gutter-r);
+      }
+      .vh {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+
+      /* Prototype switcher */
+      .proto {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 16px;
+        padding-block: 8px;
+        font-size: var(--t-xs);
+        color: var(--steel);
+        border-bottom: 1px solid var(--rule);
+        background: var(--chalk);
+      }
+      .proto a {
+        color: var(--ink);
+        text-underline-offset: 3px;
+      }
+      .proto a[aria-current='page'] {
+        font-weight: 700;
+        text-decoration: none;
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 10px 18px;
+        border-radius: 8px;
+        border: 1.5px solid transparent;
+        font-weight: 600;
+        font-size: var(--t-md);
+        line-height: 1.1;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .btn-primary {
+        background: var(--signal);
+        color: var(--on-signal);
+        border-color: var(--signal-edge);
+      }
+      .btn-primary:hover {
+        background: var(--signal-hover);
+      }
+      .btn-ink {
+        background: var(--ink);
+        color: var(--sheet);
+      }
+      .btn-ghost {
+        background: transparent;
+        color: var(--ink);
+        border-color: var(--rule);
+      }
+      .btn-ghost:hover {
+        border-color: var(--steel);
+      }
+      .btn-danger {
+        background: var(--alert);
+        color: var(--on-alert);
+      }
+      .btn[disabled] {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .btn-block {
+        width: 100%;
+      }
+      .link {
+        background: none;
+        border: 0;
+        padding: 0;
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-color: var(--steel);
+        cursor: pointer;
+      }
+      .link:hover {
+        text-decoration-color: var(--ink);
+      }
+      .icon-btn {
+        display: inline-grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--steel);
+        cursor: pointer;
+        flex: none;
+      }
+      .icon-btn:hover {
+        background: var(--chalk);
+        color: var(--ink);
+      }
+      .icon-btn svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      /* Fields */
+      .field {
+        display: grid;
+        gap: 6px;
+      }
+      .field label,
+      .label {
+        font-size: var(--t-sm);
+        font-weight: 600;
+      }
+      .input {
+        width: 100%;
+        min-height: 46px;
+        padding: 10px 12px;
+        border: 1.5px solid var(--rule);
+        border-radius: 6px;
+        background: var(--sheet);
+      }
+      .input:hover {
+        border-color: var(--steel);
+      }
+      .input:focus {
+        border-color: var(--ink);
+        outline: none;
+        box-shadow: 0 0 0 3px var(--signal-tint);
+      }
+      .input[aria-invalid='true'] {
+        border-color: var(--alert);
+      }
+      .help {
+        font-size: var(--t-sm);
+        color: var(--steel);
+      }
+      .err {
+        font-size: var(--t-sm);
+        color: var(--alert);
+        font-weight: 600;
+      }
+      .err:empty {
+        display: none;
+      }
+
+      /* ---------- Auth ---------- */
+      .auth {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        min-height: calc(100vh - 38px);
+      }
+      .auth-hero {
+        background: var(--hero-bg);
+        color: var(--hero-fg);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 48px;
+        padding-block: 32px 40px;
+      }
+      .wordmark {
+        font: 900 28px/1 var(--f-display);
+        letter-spacing: 0.01em;
+        color: inherit;
+        text-decoration: none;
+      }
+      .lift {
+        display: grid;
+        gap: 20px;
+      }
+      .lift-label {
+        font-size: var(--t-lg);
+        color: var(--hero-dim);
+      }
+      .lift-line {
+        display: flex;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        font: 900 clamp(84px, 11vw, 176px)/0.82 var(--f-display);
+        font-variant-numeric: tabular-nums;
+        padding-top: 0.42em;
+      }
+      .lift-u {
+        font-size: 0.26em;
+        font-weight: 800;
+        margin: 0 0.18em 0.1em 0.08em;
+        color: var(--hero-dim);
+      }
+      .lift-x {
+        font-weight: 600;
+        font-size: 0.55em;
+        margin: 0 0.12em 0.06em;
+        color: var(--hero-dim);
+      }
+      .lift-r {
+        display: inline-grid;
+      }
+      .lift-r > * {
+        grid-area: 1 / 1;
+      }
+      .lift-plan {
+        color: var(--hero-dim);
+        border: 0.035em dashed var(--hero-dim);
+        border-radius: 0.06em;
+        padding: 0 0.06em;
+        position: relative;
+        transform-origin: left top;
+        transform: translateY(-52%) scale(0.32);
+        justify-self: start;
+        align-self: end;
+      }
+      .lift-plan::after {
+        content: '';
+        position: absolute;
+        left: -0.04em;
+        right: -0.04em;
+        top: 52%;
+        height: 0.06em;
+        background: var(--hero-fg);
+        transform-origin: left;
+      }
+      .lift-fact {
+        color: var(--signal);
+        justify-self: start;
+      }
+      .lift-note {
+        max-width: 34ch;
+        font-size: var(--t-lg);
+        line-height: 1.45;
+        color: var(--hero-fg);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .lift-plan {
+          animation: plan-to-pencil 0.7s cubic-bezier(0.6, 0, 0.2, 1) 1.1s both;
+        }
+        .lift-plan::after {
+          animation: strike 0.35s ease-out 1.75s both;
+        }
+        .lift-fact {
+          animation: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 1.65s both;
+        }
+      }
+      @keyframes plan-to-pencil {
+        from {
+          transform: none;
+        }
+      }
+      @keyframes strike {
+        from {
+          transform: scaleX(0);
+        }
+      }
+      @keyframes stamp {
+        from {
+          opacity: 0;
+          transform: scale(1.25);
+        }
+      }
+
+      .auth-panel {
+        display: grid;
+        align-items: center;
+        padding-block: 40px;
+        background: var(--chalk);
+      }
+      .auth-card {
+        width: 100%;
+        max-width: 400px;
+        margin: 0 auto;
+        display: grid;
+        gap: 24px;
+      }
+      .auth-card h1 {
+        font: 800 var(--t-2xl)/1.05 var(--f-display);
+      }
+      .auth-card .lead {
+        color: var(--steel);
+      }
+      .auth-form {
+        display: grid;
+        gap: 18px;
+      }
+      .pass-wrap {
+        position: relative;
+      }
+      .pass-wrap .input {
+        padding-right: 96px;
+      }
+      .pass-toggle {
+        position: absolute;
+        right: 6px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: var(--t-sm);
+        padding: 6px 8px;
+      }
+      .auth-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-size: var(--t-sm);
+      }
+      .auth-alt {
+        padding-top: 20px;
+        border-top: 1px solid var(--rule);
+        font-size: var(--t-sm);
+        color: var(--steel);
+        display: grid;
+        gap: 8px;
+      }
+      .notice {
+        padding: 14px 16px;
+        border-radius: 8px;
+        background: var(--sheet);
+        border: 1px solid var(--rule);
+      }
+      .notice-alert {
+        background: var(--alert-tint);
+        border-color: transparent;
+        color: var(--ink);
+      }
+      .proto-note {
+        font-size: var(--t-xs);
+        color: var(--steel);
+      }
+
+      @media (max-width: 860px) {
+        .auth {
+          grid-template-columns: minmax(0, 1fr);
+          min-height: 0;
+        }
+        .auth-hero {
+          gap: 28px;
+          padding-block: 20px 28px;
+        }
+        .lift {
+          gap: 12px;
+        }
+        .lift-line {
+          font-size: clamp(72px, 24vw, 120px);
+        }
+        .lift-label,
+        .lift-note {
+          font-size: var(--t-md);
+        }
+        .auth-panel {
+          padding-block: 28px 40px;
+          align-items: start;
+        }
+      }
+
+      /* ---------- App shell ---------- */
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding-block: 10px;
+        background: var(--sheet);
+        border-bottom: 1px solid var(--rule);
+      }
+      .topbar .wordmark {
+        font-size: 26px;
+        margin-right: auto;
+      }
+      .who {
+        font-size: var(--t-sm);
+        color: var(--steel);
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .topbar .btn {
+        min-height: 38px;
+        padding: 6px 14px;
+        font-size: var(--t-sm);
+      }
+      .page {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding-block: 28px 64px;
+      }
+
+      /* ---------- Calendar ---------- */
+      .cal-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        gap: 32px;
+        align-items: start;
+      }
+      .cal-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px 20px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+      .month {
+        font: 900 var(--t-3xl)/0.9 var(--f-display);
+      }
+      .cal-nav {
+        display: flex;
+        gap: 6px;
+      }
+      .cal-nav .btn {
+        min-height: 40px;
+        padding: 6px 12px;
+      }
+      .cal-nav .icon-btn {
+        width: 40px;
+        height: 40px;
+        border: 1.5px solid var(--rule);
+        border-radius: 8px;
+        color: var(--ink);
+      }
+      .cal-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .wd {
+        font-size: var(--t-xs);
+        color: var(--steel);
+        padding: 0 4px 2px;
+      }
+      .wd.is-weekend {
+        color: var(--ink);
+      }
+      .day {
+        position: relative;
+        min-height: 104px;
+        padding: 8px 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        text-align: left;
+        border: 1.5px solid var(--rule);
+        border-radius: 6px;
+        background: var(--sheet);
+        color: var(--ink);
+        cursor: pointer;
+        min-width: 0;
+      }
+      .day:hover {
+        border-color: var(--steel);
+      }
+      .day.is-out {
+        background: transparent;
+        border-style: dashed;
+        color: var(--steel);
+        opacity: 0.5;
+        cursor: default;
+      }
+      .day.is-plan {
+        background: var(--signal-tint);
+        border-color: var(--signal-edge);
+      }
+      .day.is-done {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--sheet);
+      }
+      .day.is-selected {
+        box-shadow:
+          0 0 0 2px var(--chalk),
+          0 0 0 4px var(--steel);
+      }
+      .day-num {
+        font: 800 24px/1 var(--f-display);
+        font-variant-numeric: tabular-nums;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .day.is-today .day-num::after {
+        content: 'сегодня';
+        font: 600 12px/1 var(--f-body);
+        padding: 3px 6px;
+        border-radius: 99px;
+        background: var(--ink);
+        color: var(--sheet);
+      }
+      .day.is-done.is-today .day-num::after {
+        background: var(--signal);
+        color: var(--on-signal);
+      }
+      .day-name {
+        font-size: var(--t-sm);
+        line-height: 1.25;
+        font-weight: 600;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+      .day-add {
+        margin-top: auto;
+        font-size: var(--t-xs);
+        color: var(--steel);
+        opacity: 0;
+      }
+      .day.is-free:hover .day-add,
+      .day.is-free.is-selected .day-add {
+        opacity: 1;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin-top: 16px;
+        font-size: var(--t-sm);
+        color: var(--steel);
+      }
+      .legend li {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .sw {
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        border: 1.5px solid var(--rule);
+        background: var(--sheet);
+      }
+      .sw-plan {
+        background: var(--signal-tint);
+        border-color: var(--signal-edge);
+      }
+      .sw-done {
+        background: var(--ink);
+        border-color: var(--ink);
+      }
+
+      .side {
+        display: grid;
+        gap: 28px;
+      }
+      .daycard {
+        background: var(--sheet);
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        padding: 20px;
+        display: grid;
+        gap: 14px;
+      }
+      .daycard-date {
+        font-size: var(--t-sm);
+        color: var(--steel);
+      }
+      .daycard h2 {
+        font: 800 var(--t-xl)/1.1 var(--f-display);
+        font-size: 30px;
+        overflow-wrap: anywhere;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 99px;
+        font-size: var(--t-xs);
+        font-weight: 700;
+        border: 1.5px solid var(--rule);
+        width: fit-content;
+      }
+      .pill-done {
+        background: var(--ink);
+        color: var(--sheet);
+        border-color: var(--ink);
+      }
+      .pill-plan {
+        background: var(--signal-tint);
+        border-color: var(--signal-edge);
+      }
+      .ex-sum {
+        display: grid;
+        gap: 6px;
+        font-size: var(--t-sm);
+      }
+      .ex-sum li {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .ex-sum span:last-child {
+        color: var(--steel);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .month-list h2 {
+        font: 800 var(--t-lg)/1.2 var(--f-body);
+        margin-bottom: 8px;
+      }
+      .ml-item {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 4px;
+        background: none;
+        border: 0;
+        border-bottom: 1px solid var(--rule);
+        text-align: left;
+        cursor: pointer;
+      }
+      .ml-item:hover .ml-name {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .ml-date {
+        font: 800 20px/1 var(--f-display);
+        font-variant-numeric: tabular-nums;
+      }
+      .ml-date small {
+        display: block;
+        font: 500 12px/1.3 var(--f-body);
+        color: var(--steel);
+      }
+      .ml-name {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .ml-mark {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+      }
+      .ml-mark.is-plan {
+        background: var(--signal);
+      }
+      .ml-mark.is-done {
+        background: var(--ink);
+      }
+      .empty {
+        color: var(--steel);
+        font-size: var(--t-sm);
+        padding: 8px 0;
+      }
+
+      @media (max-width: 960px) {
+        .cal-layout {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 24px;
+        }
+      }
+      @media (max-width: 640px) {
+        .page {
+          padding-block: 18px 48px;
+        }
+        .month {
+          font-size: 40px;
+        }
+        .cal-grid {
+          gap: 4px;
+        }
+        .day {
+          min-height: 0;
+          aspect-ratio: 1 / 1.05;
+          padding: 5px;
+          align-items: center;
+          justify-content: center;
+          gap: 2px;
+          border-radius: 6px;
+        }
+        .day-num {
+          font-size: 20px;
+        }
+        .day-name,
+        .day-add {
+          display: none;
+        }
+        .day.is-today .day-num::after {
+          display: none;
+        }
+        .day.is-today {
+          box-shadow: inset 0 0 0 2px var(--ink);
+        }
+        .day.is-done.is-today {
+          box-shadow: inset 0 0 0 2px var(--signal);
+        }
+        .day.is-today::after {
+          content: '';
+          width: 5px;
+          height: 5px;
+          border-radius: 50%;
+          background: currentColor;
+        }
+        .wd {
+          text-align: center;
+          padding: 0;
+        }
+        .who {
+          display: none;
+        }
+      }
+
+      /* ---------- Workout editor ---------- */
+      .back {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--ink);
+        font-weight: 600;
+        text-decoration: none;
+        padding: 6px 8px 6px 2px;
+        margin-left: -2px;
+        border-radius: 6px;
+      }
+      .back:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .back svg {
+        width: 18px;
+        height: 18px;
+      }
+      .ed-head {
+        display: grid;
+        gap: 10px;
+        margin: 10px 0 24px;
+      }
+      .ed-date {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+      }
+      .ed-date h1 {
+        font: 900 var(--t-3xl)/0.9 var(--f-display);
+      }
+      .ed-weekday {
+        font-size: var(--t-lg);
+        color: var(--steel);
+      }
+      .ed-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 320px;
+        gap: 32px;
+        align-items: start;
+      }
+      .ed-main {
+        display: grid;
+        gap: 28px;
+        min-width: 0;
+      }
+      .name-input {
+        font: 800 26px/1.1 var(--f-display);
+        min-height: 54px;
+      }
+      .check {
+        border: 1.5px solid var(--alert);
+        background: var(--alert-tint);
+        border-radius: 10px;
+        padding: 16px 18px;
+        display: grid;
+        gap: 10px;
+      }
+      .check h2 {
+        font-size: var(--t-md);
+        font-weight: 700;
+      }
+      .check ul {
+        display: grid;
+        gap: 6px;
+        font-size: var(--t-sm);
+      }
+      .check li {
+        padding-left: 14px;
+        position: relative;
+      }
+      .check li::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0.6em;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--alert);
+      }
+      .donebar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 20px;
+        padding: 16px 18px;
+        border-radius: 10px;
+        background: var(--ink);
+        color: var(--sheet);
+      }
+      .donebar p {
+        max-width: 52ch;
+      }
+      .donebar .btn-ghost {
+        color: var(--sheet);
+        border-color: var(--steel);
+      }
+
+      .sec {
+        display: grid;
+        gap: 12px;
+      }
+      .sec-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 2px solid var(--ink);
+        padding-bottom: 6px;
+      }
+      .sec-head h2 {
+        font: 900 var(--t-2xl)/1 var(--f-display);
+      }
+      .sec-head p {
+        font-size: var(--t-sm);
+        color: var(--steel);
+        text-align: right;
+      }
+      .ex {
+        background: var(--sheet);
+        border: 1px solid var(--rule);
+        border-radius: 10px;
+        padding: 14px 14px 10px;
+        display: grid;
+        gap: 8px;
+      }
+      .ex-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .ex-title {
+        flex: 1;
+        min-width: 0;
+      }
+      .ex-title h3 {
+        font-size: var(--t-lg);
+        font-weight: 700;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+      }
+      .ex-meta {
+        font-size: var(--t-sm);
+        color: var(--steel);
+      }
+      .ex-meta .tag {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 0 6px;
+        border-radius: 4px;
+        border: 1px solid var(--rule);
+        font-size: 12px;
+      }
+      .sets {
+        display: grid;
+        gap: 6px;
+        counter-reset: s;
+      }
+      .set {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr) 14px minmax(0, 1fr) 36px;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 0;
+      }
+      .set-n {
+        font: 800 18px/1 var(--f-display);
+        color: var(--steel);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .x {
+        text-align: center;
+        color: var(--steel);
+        font: 600 20px/1 var(--f-display);
+      }
+      .num {
+        position: relative;
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        height: 48px;
+        border: 1.5px solid var(--rule);
+        border-radius: 6px;
+        background: var(--sheet);
+      }
+      .num:focus-within {
+        border-color: var(--ink);
+        box-shadow: 0 0 0 3px var(--signal-tint);
+      }
+      .num input {
+        width: 100%;
+        min-width: 0;
+        height: 100%;
+        border: 0;
+        background: transparent;
+        padding: 0 4px 0 10px;
+        font: 800 26px/1 var(--f-display);
+        font-variant-numeric: tabular-nums;
+        outline: none;
+      }
+      .num input::placeholder {
+        color: var(--steel);
+        font-weight: 600;
+        font-size: 18px;
+        opacity: 0.8;
+      }
+      .num .pre {
+        padding-left: 10px;
+        margin-right: -6px;
+        font: 800 26px/1 var(--f-display);
+        color: var(--steel);
+      }
+      .num .unit {
+        padding: 0 10px 0 2px;
+        font-size: var(--t-xs);
+        color: var(--steel);
+        white-space: nowrap;
+      }
+      .num select {
+        border: 0;
+        background: transparent;
+        padding: 0 6px;
+        height: 100%;
+        font-size: var(--t-xs);
+        color: var(--steel);
+        cursor: pointer;
+        max-width: 68px;
+      }
+      /* Pencil versus ink: a value that is still a plan reads as a dashed, light entry. */
+      .num.is-plan {
+        border-style: dashed;
+        border-color: var(--steel);
+        background: transparent;
+      }
+      .num.is-plan input {
+        color: var(--steel);
+        font-weight: 600;
+      }
+      .num.is-bad {
+        border-color: var(--alert);
+        border-style: solid;
+      }
+      .set-err {
+        grid-column: 2 / -1;
+        font-size: var(--t-sm);
+        color: var(--alert);
+        font-weight: 600;
+        margin-top: -2px;
+      }
+      .set-err:empty {
+        display: none;
+      }
+      .add-set {
+        justify-self: start;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 0;
+        background: none;
+        padding: 8px 2px;
+        color: var(--ink);
+        font-weight: 600;
+        font-size: var(--t-sm);
+        cursor: pointer;
+        margin-left: 30px;
+      }
+      .add-set svg,
+      .add-ex svg {
+        width: 16px;
+        height: 16px;
+      }
+      .add-set:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .add-ex {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 52px;
+        border: 1.5px dashed var(--steel);
+        border-radius: 10px;
+        background: transparent;
+        font-weight: 600;
+        cursor: pointer;
+        color: var(--ink);
+      }
+      .add-ex:hover {
+        background: var(--sheet);
+      }
+      .sec-empty {
+        font-size: var(--t-sm);
+        color: var(--steel);
+      }
+      .is-ro .num {
+        border-color: transparent;
+        background: transparent;
+      }
+      .is-ro .num input {
+        color: var(--ink);
+        font-weight: 800;
+      }
+      .is-ro .num select {
+        display: none;
+      }
+      .note-area {
+        min-height: 110px;
+        resize: vertical;
+        line-height: 1.5;
+      }
+
+      .ed-side {
+        position: sticky;
+        top: 16px;
+        display: grid;
+        gap: 16px;
+      }
+      .panel {
+        background: var(--sheet);
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        padding: 18px;
+        display: grid;
+        gap: 14px;
+      }
+      .panel h2 {
+        font-size: var(--t-md);
+        font-weight: 700;
+      }
+      .meter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .meter i {
+        width: 16px;
+        height: 22px;
+        border-radius: 3px;
+        border: 1.5px dashed var(--steel);
+      }
+      .meter i.is-fact {
+        background: var(--ink);
+        border: 1.5px solid var(--ink);
+      }
+      .meter i.is-bad {
+        border: 1.5px solid var(--alert);
+        background: var(--alert-tint);
+      }
+      .meter-text {
+        font-size: var(--t-sm);
+        color: var(--steel);
+      }
+      .meter-text b {
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .actions {
+        display: grid;
+        gap: 8px;
+      }
+      .save-state {
+        font-size: var(--t-xs);
+        color: var(--steel);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .save-state::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--steel);
+      }
+      .save-state.is-dirty {
+        color: var(--ink);
+      }
+      .save-state.is-dirty::before {
+        background: var(--signal-edge);
+      }
+      .more {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        font-size: var(--t-sm);
+      }
+      .more .link[disabled] {
+        opacity: 0.45;
+        cursor: not-allowed;
+        text-decoration: none;
+      }
+      .more-danger {
+        color: var(--alert);
+        text-decoration-color: var(--alert);
+      }
+      .ed-bar {
+        display: none;
+      }
+
+      @media (max-width: 960px) {
+        .ed-layout {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 24px;
+        }
+        .ed-side {
+          position: static;
+        }
+        .ed-side .actions {
+          display: none;
+        }
+        .ed-bar {
+          display: flex;
+          gap: 8px;
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          z-index: 20;
+          padding-top: 10px;
+          padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+          background: var(--sheet);
+          border-top: 1px solid var(--rule);
+        }
+        .ed-bar .btn {
+          flex: 1;
+        }
+        .page-ed {
+          padding-bottom: 120px;
+        }
+      }
+      @media (max-width: 640px) {
+        .ed-date h1 {
+          font-size: 44px;
+        }
+        .ex {
+          padding: 12px 10px 8px;
+        }
+        .set {
+          grid-template-columns: 18px minmax(0, 1fr) 10px minmax(0, 1fr) 32px;
+          gap: 6px;
+        }
+        .set .icon-btn {
+          width: 32px;
+        }
+        .num input {
+          font-size: 24px;
+          padding-left: 8px;
+        }
+        .num .unit {
+          padding-right: 6px;
+        }
+        .add-set {
+          margin-left: 24px;
+        }
+        .sec-head {
+          flex-direction: column;
+          gap: 2px;
+        }
+        .sec-head p {
+          text-align: left;
+        }
+      }
+
+      /* ---------- Dialog & toast ---------- */
+      dialog {
+        border: 0;
+        padding: 0;
+        border-radius: 14px;
+        background: var(--sheet);
+        color: var(--ink);
+        width: min(460px, calc(100vw - 32px));
+        max-height: min(640px, calc(100vh - 48px));
+        box-shadow: 0 24px 60px -20px var(--shade);
+      }
+      dialog::backdrop {
+        background: var(--shade);
+      }
+      .dlg {
+        padding: 22px;
+        display: grid;
+        gap: 16px;
+      }
+      .dlg h2 {
+        font: 800 28px/1.05 var(--f-display);
+      }
+      .dlg-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      .pick-list {
+        display: grid;
+        max-height: 46vh;
+        overflow: auto;
+        margin: 0 -8px;
+      }
+      .pick {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        padding: 12px 8px;
+        border: 0;
+        border-bottom: 1px solid var(--rule);
+        background: none;
+        text-align: left;
+        cursor: pointer;
+        border-radius: 0;
+      }
+      .pick:hover {
+        background: var(--chalk);
+      }
+      .pick b {
+        font-weight: 600;
+      }
+      .pick span {
+        font-size: var(--t-sm);
+        color: var(--steel);
+        white-space: nowrap;
+      }
+      @media (max-width: 640px) {
+        dialog {
+          width: 100vw;
+          max-width: 100vw;
+          margin: auto 0 0;
+          border-radius: 16px 16px 0 0;
+          max-height: 88vh;
+        }
+        .dlg {
+          padding-left: var(--gutter-l);
+          padding-right: var(--gutter-r);
+          padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+        }
+        .dlg-actions .btn {
+          flex: 1;
+        }
+      }
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+        transform: translate(-50%, 20px);
+        max-width: calc(100vw - 32px);
+        padding: 12px 18px;
+        border-radius: 10px;
+        background: var(--ink);
+        color: var(--sheet);
+        font-weight: 600;
+        font-size: var(--t-sm);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 50;
+        transition:
+          opacity 0.2s,
+          transform 0.2s;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      @media (max-width: 960px) {
+        .has-bar .toast {
+          bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .toast {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="proto gutter" aria-label="Экраны прототипа">
+      <span>Прототип Fit Log, экраны:</span>
+      <a href="#login" data-screen="login">Вход</a>
+      <a href="#calendar" data-screen="calendar">Календарь</a>
+      <a href="#calendar" id="proto-today" data-screen="day"
+        >Тренировка на сегодня</a
+      >
+    </nav>
+    <div id="app"></div>
+    <dialog id="dlg" aria-labelledby="dlg-title"></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (() => {
+        // ---------- Dates ----------
+        const pad = (n) => String(n).padStart(2, '0');
+        const iso = (d) =>
+          `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const parseIso = (s) => {
+          const [y, m, d] = s.split('-').map(Number);
+          return new Date(y, m - 1, d);
+        };
+        const addDays = (d, n) => {
+          const x = new Date(d);
+          x.setDate(x.getDate() + n);
+          return x;
+        };
+        const TODAY = new Date();
+        TODAY.setHours(0, 0, 0, 0);
+        const TODAY_ISO = iso(TODAY);
+        const MONTHS = [
+          'Январь',
+          'Февраль',
+          'Март',
+          'Апрель',
+          'Май',
+          'Июнь',
+          'Июль',
+          'Август',
+          'Сентябрь',
+          'Октябрь',
+          'Ноябрь',
+          'Декабрь',
+        ];
+        const MONTHS_GEN = [
+          'января',
+          'февраля',
+          'марта',
+          'апреля',
+          'мая',
+          'июня',
+          'июля',
+          'августа',
+          'сентября',
+          'октября',
+          'ноября',
+          'декабря',
+        ];
+        const MONTHS_PREP = [
+          'январе',
+          'феврале',
+          'марте',
+          'апреле',
+          'мае',
+          'июне',
+          'июле',
+          'августе',
+          'сентябре',
+          'октябре',
+          'ноябре',
+          'декабре',
+        ];
+        const WD_SHORT = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+        const WD_FULL = [
+          'воскресенье',
+          'понедельник',
+          'вторник',
+          'среда',
+          'четверг',
+          'пятница',
+          'суббота',
+        ];
+        const dayMonth = (s) => {
+          const d = parseIso(s);
+          return `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`;
+        };
+        const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+        const plural = (n, one, few, many) => {
+          const m10 = n % 10,
+            m100 = n % 100;
+          if (m10 === 1 && m100 !== 11) return one;
+          if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return few;
+          return many;
+        };
+        const esc = (s) =>
+          String(s ?? '').replace(
+            /[&<>"']/g,
+            (c) =>
+              ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;',
+              })[c],
+          );
+        const clone = (o) => JSON.parse(JSON.stringify(o));
+
+        // ---------- Catalog (shared, managed by admin) ----------
+        const CATALOG = [
+          { id: 'bike', name: 'Велотренажёр', method: 'total', cardio: true },
+          {
+            id: 'rower',
+            name: 'Гребной тренажёр',
+            method: 'total',
+            cardio: true,
+          },
+          { id: 'airsq', name: 'Приседания без веса', bw: true },
+          { id: 'pushup', name: 'Отжимания от пола', bw: true },
+          { id: 'squat', name: 'Присед со штангой', method: 'total' },
+          { id: 'legpress', name: 'Жим ногами', method: 'total' },
+          { id: 'lunge', name: 'Выпады с гантелями', method: 'side' },
+          { id: 'hyper', name: 'Гиперэкстензия', bw: true },
+          { id: 'bench', name: 'Жим лёжа', method: 'total' },
+          { id: 'dbpress', name: 'Жим гантелей сидя', method: 'side' },
+          { id: 'dips', name: 'Отжимания на брусьях', bw: true },
+          { id: 'dead', name: 'Становая тяга', method: 'total' },
+          { id: 'pullup', name: 'Подтягивания', bw: true },
+          { id: 'bbrow', name: 'Тяга штанги в наклоне', method: 'total' },
+          { id: 'facepull', name: 'Тяга каната к лицу', method: 'total' },
+          {
+            id: 'arnold',
+            name: 'Жим Арнольда',
+            method: 'side',
+            archived: true,
+          },
+        ];
+        const ex = (id) => CATALOG.find((e) => e.id === id);
+        const methodLabel = (e) =>
+          e.cardio
+            ? 'время в минутах или повторы'
+            : e.bw
+              ? 'собственный вес, указывается доп. отягощение'
+              : e.method === 'side'
+                ? 'вес на каждую сторону'
+                : 'общий вес';
+        const methodShort = (e) =>
+          e.bw ? 'доп. вес' : e.method === 'side' ? 'на сторону' : 'общий вес';
+        const unitFor = (e) => (e.method === 'side' && !e.bw ? 'кг/ст' : 'кг');
+
+        // ---------- Sample diary ----------
+        const S = (amount, weight = '', mode = 'reps') => ({
+          amount,
+          weight,
+          mode,
+        });
+        const legs = (plan) => ({
+          warmup: [
+            { ex: 'bike', sets: [S('5–7', '', 'time')] },
+            { ex: 'airsq', sets: [S('15'), S('15')] },
+          ],
+          main: [
+            {
+              ex: 'squat',
+              sets: plan
+                ? [S('5', '60'), S('8', '80'), S('8', '80'), S('8–10', '80')]
+                : [S('5', '60'), S('8', '80'), S('8', '80'), S('9', '80')],
+            },
+            {
+              ex: 'lunge',
+              sets: plan
+                ? [S('10', '16'), S('10', '16'), S('10–12', '')]
+                : [S('10', '16'), S('10', '16'), S('12', '16')],
+            },
+            {
+              ex: 'hyper',
+              sets: plan ? [S('макс'), S('макс')] : [S('20'), S('18', '5')],
+            },
+          ],
+        });
+        const press = (plan, withArchived) => ({
+          warmup: [
+            { ex: 'bike', sets: [S('5', '', 'time')] },
+            { ex: 'pushup', sets: [S('15')] },
+          ],
+          main: [
+            {
+              ex: 'bench',
+              sets: plan
+                ? [S('8', '70'), S('8', '70'), S('8–10', '70'), S('макс', '60')]
+                : [S('8', '70'), S('8', '70'), S('9', '70'), S('14', '60')],
+            },
+            {
+              ex: 'dbpress',
+              sets: plan
+                ? [S('8–10', '22'), S('8–10', '22'), S('8–10', '22')]
+                : [S('10', '22'), S('9', '22'), S('8', '22')],
+            },
+            {
+              ex: 'dips',
+              sets: plan
+                ? [S('8', '10'), S('8', '10'), S('макс')]
+                : [S('8', '10'), S('8', '10'), S('12')],
+            },
+            ...(withArchived
+              ? [{ ex: 'arnold', sets: [S('10', '14'), S('10', '14')] }]
+              : []),
+          ],
+        });
+        const pull = (plan) => ({
+          warmup: [{ ex: 'rower', sets: [S('5–7', '', 'time')] }],
+          main: [
+            {
+              ex: 'dead',
+              sets: plan
+                ? [S('5', '120'), S('5', '120'), S('3–5', '125')]
+                : [S('5', '120'), S('5', '120'), S('4', '125')],
+            },
+            {
+              ex: 'pullup',
+              sets: plan
+                ? [S('макс'), S('макс'), S('макс')]
+                : [S('9'), S('8'), S('6')],
+            },
+            {
+              ex: 'bbrow',
+              sets: plan
+                ? [S('10–12', '60'), S('10–12', '60'), S('10–12', '')]
+                : [S('12', '60'), S('11', '60'), S('10', '60')],
+            },
+          ],
+        });
+        const seed = [
+          [-15, 'Ноги, тяжёлый день', true, legs(false), ''],
+          [-13, 'Верх, жим', true, press(false, true), ''],
+          [-11, 'Спина и тяга', true, pull(false), ''],
+          [
+            -8,
+            'Ноги, тяжёлый день',
+            true,
+            legs(false),
+            'Присед пошёл легко, в следующий раз 82,5.',
+          ],
+          [-6, 'Верх, жим', true, press(false, false), ''],
+          [
+            -4,
+            'Спина и тяга',
+            false,
+            pull(true),
+            'Не успел тягу в наклоне, закончить в пятницу.',
+          ],
+          [
+            0,
+            'Ноги, тяжёлый день',
+            false,
+            legs(true),
+            'Тренер: последний подход приседа до отказа, но без потери техники.',
+          ],
+          [2, 'Верх, жим', false, press(true, false), ''],
+          [4, 'Спина и тяга', false, pull(true), ''],
+          [9, 'Ноги, лёгкий день', false, legs(true), ''],
+        ];
+        const workouts = new Map();
+        seed.forEach(([off, name, done, body, note]) => {
+          const date = iso(addDays(TODAY, off));
+          workouts.set(date, { date, name, done, note, ...body });
+        });
+
+        // ---------- State ----------
+        const state = {
+          authMode: 'login',
+          authEmail: 'anna.k@example.com',
+          failedLogins: 0,
+          setPasswordFor: 'register',
+          view: new Date(TODAY.getFullYear(), TODAY.getMonth(), 1),
+          selected: TODAY_ISO,
+          draft: null,
+          dirty: false,
+          checked: false,
+          issues: {},
+          general: [],
+        };
+        const app = document.getElementById('app');
+        const dlg = document.getElementById('dlg');
+        const toastEl = document.getElementById('toast');
+        document.getElementById('proto-today').href = `#day-${TODAY_ISO}`;
+
+        const ICON = {
+          back: '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+          prev: '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+          next: '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+          close:
+            '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+          plus: '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+        };
+
+        function toast(msg) {
+          toastEl.textContent = msg;
+          toastEl.classList.add('show');
+          clearTimeout(toast.t);
+          toast.t = setTimeout(() => toastEl.classList.remove('show'), 3600);
+        }
+        function openDialog(html, onMount) {
+          dlg.innerHTML = `<div class="dlg">${html}</div>`;
+          if (!dlg.open) dlg.showModal();
+          onMount?.(dlg);
+        }
+        dlg.addEventListener('click', (e) => {
+          if (e.target === dlg) dlg.close();
+        });
+
+        // ---------- Set validation ----------
+        const RE_INT = /^\d+$/;
+        const RE_RANGE = /^(\d+)\s*[-–—]\s*(\d+)$/;
+        const RE_MAX = /^(макс|максимум|max)$/i;
+        const RE_W = /^\d+([.,]\d)?$/;
+        function amountKind(set) {
+          const v = set.amount.trim();
+          if (!v) return 'empty';
+          if (RE_INT.test(v)) return Number(v) > 0 ? 'exact' : 'invalid';
+          const r = v.match(RE_RANGE);
+          if (r) return Number(r[1]) < Number(r[2]) ? 'range' : 'invalid';
+          if (RE_MAX.test(v) && set.mode === 'reps') return 'max';
+          return 'invalid';
+        }
+        function weightKind(set, e) {
+          const v = set.weight.trim();
+          if (!v) return 'empty';
+          if (!RE_W.test(v)) return 'invalid';
+          const n = parseFloat(v.replace(',', '.'));
+          if (!e.bw && n <= 0) return 'nonpositive';
+          return 'ok';
+        }
+        // Format errors are shown at once and block saving (LOG-08).
+        function formatIssue(set, e) {
+          if (amountKind(set) === 'invalid') {
+            return set.mode === 'time'
+              ? 'Время: число минут или диапазон, например 5–7'
+              : 'Повторы: число, диапазон вроде 8–10 или «макс»';
+          }
+          const w = weightKind(set, e);
+          if (w === 'invalid')
+            return 'Вес: число с одним знаком после запятой, например 62,5';
+          if (w === 'nonpositive')
+            return 'Вес должен быть больше 0. Если веса нет, оставьте поле пустым';
+          return '';
+        }
+        // Completion rules apply only to the main part (LOG-11).
+        function completionIssue(set, e) {
+          const f = formatIssue(set, e);
+          if (f) return f;
+          const a = amountKind(set);
+          if (a === 'range')
+            return `Диапазон ${set.amount.trim()}: укажите, сколько повторений сделано`;
+          if (a === 'max')
+            return 'Вместо «макс» укажите, сколько повторений сделано';
+          if (a === 'empty') return 'Укажите число повторений';
+          if (!e.bw && weightKind(set, e) === 'empty') return 'Укажите вес';
+          return '';
+        }
+        const isFact = (set, e) => completionIssue(set, e) === '';
+
+        // ---------- Router ----------
+        function route() {
+          const h = location.hash.slice(1);
+          document
+            .querySelectorAll('.proto a')
+            .forEach((a) => a.removeAttribute('aria-current'));
+          document.body.classList.remove('has-bar');
+          if (h.startsWith('day-') && /^\d{4}-\d{2}-\d{2}$/.test(h.slice(4))) {
+            const date = h.slice(4);
+            if (!state.draft || state.draft.date !== date) startDraft(date);
+            if (date === TODAY_ISO)
+              document
+                .getElementById('proto-today')
+                .setAttribute('aria-current', 'page');
+            renderEditor();
+          } else if (h === 'calendar') {
+            state.draft = null;
+            document
+              .querySelector('[data-screen="calendar"]')
+              .setAttribute('aria-current', 'page');
+            renderCalendar();
+          } else {
+            state.draft = null;
+            document
+              .querySelector('[data-screen="login"]')
+              .setAttribute('aria-current', 'page');
+            renderAuth();
+          }
+          window.scrollTo(0, 0);
+        }
+        window.addEventListener('hashchange', route);
+        const go = (h) => {
+          if (location.hash === `#${h}`) route();
+          else location.hash = h;
+        };
+
+        // ---------- Auth ----------
+        function renderAuth() {
+          const m = state.authMode;
+          let card = '';
+          if (m === 'login') {
+            const locked = state.failedLogins >= 5;
+            const err = locked
+              ? 'После пяти неудачных попыток вход для этого email приостановлен на 15 минут с момента первой ошибки.'
+              : state.failedLogins > 0
+                ? `Неверный email или пароль. До временной блокировки осталось попыток: ${5 - state.failedLogins}.`
+                : '';
+            card = `
+        <h1>Вход в дневник</h1>
+        <form class="auth-form" id="login-form" novalidate>
+          <div class="field"><label for="login-email">Email</label>
+            <input class="input" id="login-email" type="email" autocomplete="email" value="${esc(state.authEmail)}" required></div>
+          <div class="field"><label for="login-pass">Пароль</label>
+            <div class="pass-wrap"><input class="input" id="login-pass" type="password" autocomplete="current-password" value="тренировка"${err ? ' aria-invalid="true"' : ''} aria-describedby="login-err">
+            <button type="button" class="link pass-toggle" data-act="toggle-pass" aria-controls="login-pass">Показать</button></div></div>
+          ${err ? `<div class="notice notice-alert" id="login-err" role="alert">${err}</div>` : '<p class="err" id="login-err"></p>'}
+          <button class="btn btn-primary btn-block" type="submit"${locked ? ' disabled' : ''}>Войти</button>
+          <div class="auth-row"><button type="button" class="link" data-mode="reset">Забыли пароль?</button></div>
+        </form>
+        <div class="auth-alt"><span>Ещё нет аккаунта? <button type="button" class="link" data-mode="register">Зарегистрироваться</button></span>
+          <p class="proto-note">В прототипе подходит любой пароль. Пароль 000000 показывает ошибку входа.</p></div>`;
+          } else if (m === 'register' || m === 'reset') {
+            const reg = m === 'register';
+            card = `
+        <h1>${reg ? 'Регистрация' : 'Восстановление пароля'}</h1>
+        <p class="lead">${reg ? 'Укажите email. На него придёт ссылка, по которой вы зададите пароль.' : 'Укажите email аккаунта. На него придёт ссылка для нового пароля.'}</p>
+        <form class="auth-form" id="mail-form" novalidate>
+          <div class="field"><label for="mail-email">Email</label>
+            <input class="input" id="mail-email" type="email" autocomplete="email" value="${esc(state.authEmail)}" aria-describedby="mail-err"></div>
+          <p class="err" id="mail-err"></p>
+          <button class="btn btn-primary btn-block" type="submit">${reg ? 'Получить ссылку' : 'Отправить ссылку'}</button>
+        </form>
+        <div class="auth-alt"><span>${reg ? 'Уже есть аккаунт?' : 'Вспомнили пароль?'} <button type="button" class="link" data-mode="login">Войти</button></span></div>`;
+          } else if (m === 'register-sent' || m === 'reset-sent') {
+            const reg = m === 'register-sent';
+            card = `
+        <h1>Проверьте почту</h1>
+        <p class="lead">${
+          reg
+            ? `Если регистрацию для <b>${esc(state.authEmail)}</b> можно продолжить, на этот адрес придёт письмо со ссылкой. Ссылка действует 24 часа.`
+            : `Если аккаунт с адресом <b>${esc(state.authEmail)}</b> существует, на него придёт ссылка для нового пароля. Ссылка действует 30 минут.`
+        }</p>
+        <div class="notice"><p class="help">При локальном запуске письма открываются в локальном почтовом интерфейсе.</p></div>
+        <div class="auth-form">
+          <button class="btn btn-ink btn-block" type="button" data-act="open-mail">Открыть ссылку из письма</button>
+          <button class="btn btn-ghost btn-block" type="button" data-act="resend">Отправить письмо ещё раз</button>
+          <p class="help">Новое письмо отменяет ссылку из предыдущего.</p>
+        </div>
+        <div class="auth-alt"><button type="button" class="link" data-mode="login">Вернуться ко входу</button>
+          <p class="proto-note">В прототипе кнопка «Открыть ссылку из письма» заменяет переход из почты.</p></div>`;
+          } else if (m === 'set-password') {
+            const reg = state.setPasswordFor === 'register';
+            card = `
+        <h1>${reg ? 'Задайте пароль' : 'Новый пароль'}</h1>
+        <p class="lead">Для ${esc(state.authEmail)}. Не короче 6 символов, подойдут и одни цифры.</p>
+        <form class="auth-form" id="pass-form" novalidate>
+          <div class="field"><label for="new-pass">Пароль</label>
+            <div class="pass-wrap"><input class="input" id="new-pass" type="password" autocomplete="new-password" aria-describedby="new-pass-err">
+            <button type="button" class="link pass-toggle" data-act="toggle-pass" aria-controls="new-pass">Показать</button></div></div>
+          <p class="err" id="new-pass-err"></p>
+          <button class="btn btn-primary btn-block" type="submit">Сохранить пароль</button>
+        </form>`;
+          }
+          app.innerHTML = `
+      <div class="auth">
+        <section class="auth-hero gutter" aria-label="О дневнике">
+          <span class="wordmark">Fit Log</span>
+          <figure class="lift" aria-label="Пример записи: жим лёжа 70 килограммов, план 8–10 повторений, сделано 9">
+            <figcaption class="lift-label">Жим лёжа, третий подход</figcaption>
+            <div class="lift-line" aria-hidden="true">
+              <span>70</span><span class="lift-u">кг</span><span class="lift-x">×</span>
+              <span class="lift-r"><span class="lift-plan">8–10</span><span class="lift-fact">9</span></span>
+            </div>
+            <p class="lift-note">Запишите задание тренера заранее. В зале замените план на то, что сделали.</p>
+          </figure>
+        </section>
+        <section class="auth-panel gutter"><div class="auth-card">${card}</div></section>
+      </div>`;
+          app.querySelector('h1')?.setAttribute('tabindex', '-1');
+        }
+
+        app.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const f = e.target;
+          if (f.id === 'login-form') {
+            const email = f.querySelector('#login-email').value.trim();
+            const pass = f.querySelector('#login-pass').value;
+            state.authEmail = email || state.authEmail;
+            if (!email.includes('@'))
+              return showFieldErr(
+                '#login-email',
+                '#login-err',
+                'Введите email, например name@example.com',
+              );
+            if (!pass)
+              return showFieldErr(
+                '#login-pass',
+                '#login-err',
+                'Введите пароль',
+              );
+            if (pass === '000000') {
+              state.failedLogins += 1;
+              return renderAuth();
+            }
+            state.failedLogins = 0;
+            go('calendar');
+          } else if (f.id === 'mail-form') {
+            const email = f.querySelector('#mail-email').value.trim();
+            if (!email.includes('@'))
+              return showFieldErr(
+                '#mail-email',
+                '#mail-err',
+                'Введите email, например name@example.com',
+              );
+            state.authEmail = email;
+            state.setPasswordFor =
+              state.authMode === 'register' ? 'register' : 'reset';
+            state.authMode =
+              state.authMode === 'register' ? 'register-sent' : 'reset-sent';
+            renderAuth();
+          } else if (f.id === 'pass-form') {
+            const pass = f.querySelector('#new-pass').value;
+            if (pass.length < 6)
+              return showFieldErr(
+                '#new-pass',
+                '#new-pass-err',
+                `Пароль должен быть не короче 6 символов. Сейчас ${pass.length}.`,
+              );
+            state.authMode = 'login';
+            state.failedLogins = 0;
+            renderAuth();
+            toast(
+              state.setPasswordFor === 'register'
+                ? 'Регистрация завершена. Войдите с новым паролем'
+                : 'Пароль изменён. Войдите с новым паролем',
+            );
+          }
+        });
+        function showFieldErr(inputSel, errSel, msg) {
+          const input = app.querySelector(inputSel);
+          const err = app.querySelector(errSel);
+          input.setAttribute('aria-invalid', 'true');
+          err.className = 'err';
+          err.textContent = msg;
+          input.focus();
+        }
+
+        // ---------- Calendar ----------
+        function statusOf(w) {
+          return !w ? 'free' : w.done ? 'done' : 'plan';
+        }
+        function statusText(w) {
+          return !w ? 'Свободно' : w.done ? 'Завершена' : 'Не завершена';
+        }
+        function topbar() {
+          return `<header class="topbar gutter"><a class="wordmark" href="#calendar">Fit Log</a>
+      <span class="who">${esc(state.authEmail)}</span>
+      <button class="btn btn-ghost" type="button" data-act="logout">Выйти</button></header>`;
+        }
+
+        function renderCalendar() {
+          const v = state.view;
+          const y = v.getFullYear(),
+            mo = v.getMonth();
+          const lead = (new Date(y, mo, 1).getDay() + 6) % 7;
+          const days = new Date(y, mo + 1, 0).getDate();
+          const total = Math.ceil((lead + days) / 7) * 7;
+          let cells = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']
+            .map(
+              (d, i) =>
+                `<div class="wd${i > 4 ? ' is-weekend' : ''}" aria-hidden="true">${d}</div>`,
+            )
+            .join('');
+          for (let i = 0; i < total; i++) {
+            const d = new Date(y, mo, i - lead + 1);
+            if (d.getMonth() !== mo) {
+              cells += `<div class="day is-out" aria-hidden="true"><span class="day-num">${d.getDate()}</span></div>`;
+              continue;
+            }
+            const key = iso(d);
+            const w = workouts.get(key);
+            const st = statusOf(w);
+            const cls = [
+              'day',
+              `is-${st}`,
+              key === TODAY_ISO && 'is-today',
+              key === state.selected && 'is-selected',
+            ]
+              .filter(Boolean)
+              .join(' ');
+            const label = `${d.getDate()} ${MONTHS_GEN[mo]}${key === TODAY_ISO ? ', сегодня' : ''}. ${w ? `${w.name}, ${statusText(w).toLowerCase()}` : 'Свободно'}`;
+            cells += `<button type="button" class="${cls}" data-act="select" data-date="${key}" aria-label="${esc(label)}" aria-pressed="${key === state.selected}">
+        <span class="day-num">${d.getDate()}</span>
+        ${w ? `<span class="day-name">${esc(w.name)}</span>` : '<span class="day-add">Создать</span>'}
+      </button>`;
+          }
+
+          const monthItems = [...workouts.values()]
+            .filter((w) => {
+              const d = parseIso(w.date);
+              return d.getFullYear() === y && d.getMonth() === mo;
+            })
+            .sort((a, b) => a.date.localeCompare(b.date));
+
+          app.innerHTML = `${topbar()}
+      <main class="page gutter">
+        <div class="cal-layout">
+          <section aria-labelledby="month-title">
+            <div class="cal-head">
+              <h1 class="month" id="month-title" tabindex="-1">${MONTHS[mo]} ${y}</h1>
+              <div class="cal-nav">
+                <button class="icon-btn" type="button" data-act="month" data-d="-1" aria-label="Предыдущий месяц">${ICON.prev}</button>
+                <button class="btn btn-ghost" type="button" data-act="month" data-d="0">Сегодня</button>
+                <button class="icon-btn" type="button" data-act="month" data-d="1" aria-label="Следующий месяц">${ICON.next}</button>
+              </div>
+            </div>
+            <div class="cal-grid">${cells}</div>
+            <ul class="legend" aria-label="Обозначения">
+              <li><span class="sw"></span>Свободно</li>
+              <li><span class="sw sw-plan"></span>Не завершена</li>
+              <li><span class="sw sw-done"></span>Завершена</li>
+            </ul>
+          </section>
+          <aside class="side">
+            ${dayCard(state.selected)}
+            <section class="month-list" aria-labelledby="ml-title">
+              <h2 id="ml-title">Тренировки в ${MONTHS_PREP[mo]}</h2>
+              ${
+                monthItems.length
+                  ? `<ul>${monthItems
+                      .map((w) => {
+                        const d = parseIso(w.date);
+                        return `<li><button type="button" class="ml-item" data-act="open" data-date="${w.date}">
+                  <span class="ml-date">${d.getDate()}<small>${WD_SHORT[d.getDay()]}</small></span>
+                  <span class="ml-name">${esc(w.name)}</span>
+                  <span class="ml-mark is-${statusOf(w)}" title="${statusText(w)}"></span><span class="vh">${statusText(w)}</span>
+                </button></li>`;
+                      })
+                      .join('')}</ul>`
+                  : '<p class="empty">В этом месяце тренировок пока нет. Выберите дату в календаре, чтобы создать первую.</p>'
+              }
+            </section>
+          </aside>
+        </div>
+      </main>`;
+        }
+
+        function dayCard(date) {
+          const d = parseIso(date);
+          const w = workouts.get(date);
+          const when = `${capital(WD_FULL[d.getDay()])}, ${d.getDate()} ${MONTHS_GEN[d.getMonth()]}${date === TODAY_ISO ? ', сегодня' : ''}`;
+          if (!w) {
+            return `<section class="daycard" aria-live="polite">
+        <p class="daycard-date">${when}</p>
+        <h2>Тренировки нет</h2>
+        <p class="help">На эту дату можно записать задание тренера заранее или внести прошедшее занятие.</p>
+        <button class="btn btn-primary" type="button" data-act="open" data-date="${date}">Создать тренировку</button>
+      </section>`;
+          }
+          const st = statusOf(w);
+          const sets = w.main.reduce((n, r) => n + r.sets.length, 0);
+          return `<section class="daycard" aria-live="polite">
+      <p class="daycard-date">${when}</p>
+      <h2>${esc(w.name)}</h2>
+      <span class="pill pill-${st}">${statusText(w)}</span>
+      <ul class="ex-sum">${w.main.map((r) => `<li><span>${esc(ex(r.ex).name)}</span><span>${r.sets.length} ${plural(r.sets.length, 'подход', 'подхода', 'подходов')}</span></li>`).join('')}</ul>
+      <p class="help">${w.warmup.length ? `Разминка: ${w.warmup.length} ${plural(w.warmup.length, 'упражнение', 'упражнения', 'упражнений')}. ` : ''}Основная часть: ${sets} ${plural(sets, 'подход', 'подхода', 'подходов')}.</p>
+      <button class="btn ${st === 'done' ? 'btn-ghost' : 'btn-primary'}" type="button" data-act="open" data-date="${date}">${st === 'done' ? 'Посмотреть тренировку' : 'Открыть тренировку'}</button>
+    </section>`;
+        }
+
+        // ---------- Editor ----------
+        function startDraft(date) {
+          const w = workouts.get(date);
+          state.draft = w
+            ? clone(w)
+            : {
+                date,
+                name: '',
+                done: false,
+                note: '',
+                warmup: [],
+                main: [],
+                isNew: true,
+              };
+          state.dirty = false;
+          state.checked = false;
+          state.issues = {};
+          state.general = [];
+          state.nameErr = '';
+        }
+
+        function renderEditor() {
+          const dr = state.draft;
+          const ro = dr.done;
+          const d = parseIso(dr.date);
+          const pillCls = dr.isNew ? '' : dr.done ? 'pill-done' : 'pill-plan';
+          const pillText = dr.isNew
+            ? 'Новая тренировка'
+            : dr.done
+              ? 'Завершена'
+              : 'Не завершена';
+          document.body.classList.add('has-bar');
+
+          app.innerHTML = `${topbar()}
+      <main class="page page-ed gutter${ro ? ' is-ro' : ''}">
+        <a class="back" href="#calendar" data-act="back">${ICON.back}Календарь</a>
+        <div class="ed-head">
+          <div class="ed-date">
+            <h1 tabindex="-1">${d.getDate()} ${MONTHS_GEN[d.getMonth()]}</h1>
+            <span class="ed-weekday">${WD_FULL[d.getDay()]}${dr.date === TODAY_ISO ? ', сегодня' : ''}${dr.date > TODAY_ISO ? ', впереди' : ''}</span>
+          </div>
+          <span class="pill ${pillCls}">${pillText}</span>
+        </div>
+        <div class="ed-layout">
+          <div class="ed-main">
+            ${
+              ro
+                ? `<div class="donebar"><p>Тренировка завершена, её подходы учитываются в прогрессе. Чтобы изменить, перенести или удалить запись, снимите отметку о выполнении.</p>
+              <button class="btn btn-ghost" type="button" data-act="undone">Снять отметку</button></div>`
+                : ''
+            }
+            <div id="check-slot">${checkBox()}</div>
+            <div class="field">
+              <label for="w-name">Название</label>
+              ${
+                ro
+                  ? `<p class="name-input" style="min-height:0">${esc(dr.name)}</p>`
+                  : `
+              <input class="input name-input" id="w-name" value="${esc(dr.name)}" placeholder="Например, Ноги, тяжёлый день" maxlength="80" aria-describedby="w-name-help w-name-err"${state.nameErr ? ' aria-invalid="true"' : ''}>
+              <p class="help" id="w-name-help">Видно в календаре и помогает найти тренировку.</p>
+              <p class="err" id="w-name-err">${esc(state.nameErr || '')}</p>`
+              }
+            </div>
+            ${section('warmup', 'Разминка', 'Подходы можно задать повторами или временем. При завершении не проверяется.', ro)}
+            ${section('main', 'Основная часть', 'Для завершения в каждом подходе нужны точные повторы и вес.', ro)}
+            <div class="field">
+              <label for="w-note">Заметка</label>
+              ${ro ? `<p>${dr.note ? esc(dr.note) : '<span class="help">Без заметки</span>'}</p>` : `<textarea class="input note-area" id="w-note" placeholder="Самочувствие, указания тренера, что поменять в следующий раз">${esc(dr.note)}</textarea>`}
+            </div>
+          </div>
+          <aside class="ed-side">
+            <section class="panel" aria-labelledby="meter-title">
+              <h2 id="meter-title">Готовность к завершению</h2>
+              <div id="meter-slot">${meter()}</div>
+              <div class="actions">${sideActions()}</div>
+              ${moreActions()}
+            </section>
+          </aside>
+        </div>
+      </main>
+      <div class="ed-bar gutter">${barActions()}</div>`;
+        }
+
+        function section(sec, title, hint, ro) {
+          const rows = state.draft[sec];
+          return `<section class="sec" aria-labelledby="sec-${sec}">
+      <div class="sec-head"><h2 id="sec-${sec}">${title}</h2>${ro ? '' : `<p>${hint}</p>`}</div>
+      ${rows.length ? rows.map((r, i) => exercise(sec, r, i, ro)).join('') : `<p class="sec-empty">${sec === 'warmup' ? 'В разминке пока нет упражнений.' : 'В основной части пока нет упражнений. Для завершения нужен хотя бы один подход.'}</p>`}
+      ${ro ? '' : `<button class="add-ex" type="button" data-act="pick" data-sec="${sec}">${ICON.plus}Добавить упражнение${sec === 'warmup' ? ' в разминку' : ''}</button>`}
+    </section>`;
+        }
+
+        function exercise(sec, row, i, ro) {
+          const e = ex(row.ex);
+          return `<article class="ex" aria-label="${esc(e.name)}">
+      <div class="ex-head">
+        <div class="ex-title"><h3>${esc(e.name)}</h3>
+          <p class="ex-meta">${methodLabel(e)}${e.archived ? '<span class="tag">в архиве справочника</span>' : ''}</p></div>
+        ${ro ? '' : `<button class="icon-btn" type="button" data-act="rm-ex" data-sec="${sec}" data-ei="${i}" aria-label="Убрать ${esc(e.name)} из тренировки">${ICON.close}</button>`}
+      </div>
+      <ol class="sets">${row.sets.map((s, j) => setRow(sec, i, j, s, e, ro)).join('')}</ol>
+      ${ro ? '' : `<button class="add-set" type="button" data-act="add-set" data-sec="${sec}" data-ei="${i}">${ICON.plus}Подход</button>`}
+    </article>`;
+        }
+
+        function setRow(sec, ei, si, s, e, ro) {
+          const key = `${sec}-${ei}-${si}`;
+          const err = state.issues[key] || '';
+          const n = si + 1;
+          const dis = ro ? ' disabled' : '';
+          const amountUnit =
+            sec === 'warmup'
+              ? `<select data-f="mode" data-key="${key}" aria-label="Единица, подход ${n}"${dis}><option value="reps"${s.mode === 'reps' ? ' selected' : ''}>повт.</option><option value="time"${s.mode === 'time' ? ' selected' : ''}>мин</option></select>`
+              : '<span class="unit">повт.</span>';
+          return `<li class="set" data-key="${key}">
+      <span class="set-n" aria-hidden="true">${n}</span>
+      ${
+        e.cardio
+          ? ''
+          : `<div class="num ${weightCls(sec, s, e)}">
+        ${e.bw ? '<span class="pre" aria-hidden="true">+</span>' : ''}
+        <input data-f="weight" data-key="${key}" inputmode="decimal" autocomplete="off" value="${esc(s.weight)}" placeholder="${e.bw ? '0' : 'вес'}" aria-label="${e.bw ? 'Дополнительный вес' : 'Вес'}, подход ${n}, ${methodShort(e)}"${dis}>
+        <span class="unit">${unitFor(e)}</span>
+      </div>`
+      }
+      ${e.cardio ? '' : '<span class="x" aria-hidden="true">×</span>'}
+      <div class="num ${amountCls(s)}"${e.cardio ? ' style="grid-column: 2 / 5"' : ''}>
+        <input data-f="amount" data-key="${key}" autocomplete="off" value="${esc(s.amount)}" placeholder="${s.mode === 'time' ? '5–7' : '8–10'}" aria-label="${s.mode === 'time' ? 'Минуты' : 'Повторы'}, подход ${n}"${dis}>
+        ${amountUnit}
+      </div>
+      ${ro ? '<span></span>' : `<button class="icon-btn" type="button" data-act="rm-set" data-key="${key}" aria-label="Удалить подход ${n}">${ICON.close}</button>`}
+      <p class="set-err" role="alert">${esc(err)}</p>
+    </li>`;
+        }
+        // "Plan" (dashed) = what still has to be turned into a result before completion.
+        function amountCls(s) {
+          const k = amountKind(s);
+          if (k === 'invalid') return 'is-bad';
+          return k === 'exact' ? '' : 'is-plan';
+        }
+        function weightCls(sec, s, e) {
+          const k = weightKind(s, e);
+          if (k === 'invalid' || k === 'nonpositive') return 'is-bad';
+          return k === 'empty' && sec === 'main' && !e.bw ? 'is-plan' : '';
+        }
+
+        function mainSets() {
+          const out = [];
+          state.draft.main.forEach((r, i) =>
+            r.sets.forEach((s, j) =>
+              out.push({ s, e: ex(r.ex), key: `main-${i}-${j}` }),
+            ),
+          );
+          return out;
+        }
+        function meter() {
+          const sets = mainSets();
+          if (!sets.length)
+            return '<p class="meter-text">Добавьте упражнения в основную часть.</p>';
+          const ready = sets.filter(({ s, e }) => isFact(s, e)).length;
+          const squares = sets
+            .map(
+              ({ s, e, key }) =>
+                `<i class="${state.issues[key] ? 'is-bad' : isFact(s, e) ? 'is-fact' : ''}"></i>`,
+            )
+            .join('');
+          const msg = state.draft.done
+            ? `Все ${sets.length} ${plural(sets.length, 'подход', 'подхода', 'подходов')} записаны.`
+            : `<b>${ready} из ${sets.length}</b> подходов основной части с точными повторами и весом. Пунктиром отмечен план.`;
+          return `<div class="meter" aria-hidden="true">${squares}</div><p class="meter-text">${msg}</p>`;
+        }
+        function checkBox() {
+          const keys = Object.keys(state.issues);
+          if (!state.general.length && !keys.length) return '';
+          const items = state.general.map((g) => `<li>${esc(g)}</li>`);
+          keys.forEach((k) => {
+            const [sec, ei, si] = k.split('-');
+            const name = ex(state.draft[sec][ei].ex).name;
+            items.push(
+              `<li><button class="link" type="button" data-act="focus" data-key="${k}">${esc(name)}, подход ${Number(si) + 1}</button>. ${esc(state.issues[k])}</li>`,
+            );
+          });
+          const title = state.checked
+            ? 'Тренировку пока нельзя завершить'
+            : 'Исправьте значения, чтобы сохранить';
+          return `<div class="check" role="alert"><h2>${title}</h2><ul>${items.join('')}</ul></div>`;
+        }
+        function saveState() {
+          if (state.draft.isNew && !state.dirty)
+            return '<p class="save-state">Ещё не сохранена</p>';
+          return state.dirty
+            ? '<p class="save-state is-dirty">Есть несохранённые изменения</p>'
+            : '<p class="save-state">Все изменения сохранены</p>';
+        }
+        function sideActions() {
+          if (state.draft.done)
+            return '<button class="btn btn-ghost" type="button" data-act="undone">Снять отметку о выполнении</button>';
+          return `<button class="btn btn-ink" type="button" data-act="save">Сохранить</button>
+      <button class="btn btn-primary" type="button" data-act="complete">Завершить тренировку</button>
+      <div class="save-slot">${saveState()}</div>`;
+        }
+        function barActions() {
+          if (state.draft.done)
+            return '<button class="btn btn-ghost" type="button" data-act="copy">Копировать</button><button class="btn btn-primary" type="button" data-act="undone">Снять отметку</button>';
+          return '<button class="btn btn-ink" type="button" data-act="save">Сохранить</button><button class="btn btn-primary" type="button" data-act="complete">Завершить</button>';
+        }
+        function moreActions() {
+          const dr = state.draft;
+          if (dr.isNew) return '';
+          if (dr.done)
+            return '<div class="more"><button class="link" type="button" data-act="copy">Копировать на другую дату</button></div>';
+          const dis = state.dirty ? ' disabled' : '';
+          return `<div class="more">
+      <button class="link" type="button" data-act="move"${dis}>Перенести</button>
+      <button class="link" type="button" data-act="copy"${dis}>Копировать</button>
+      <button class="link more-danger" type="button" data-act="delete"${dis}>Удалить</button>
+    </div>${state.dirty ? '<p class="help">Сохраните изменения, чтобы перенести, скопировать или удалить тренировку.</p>' : ''}`;
+        }
+        function refreshSide() {
+          const m = app.querySelector('#meter-slot');
+          if (m) m.innerHTML = meter();
+          const panel = app.querySelector('.ed-side .panel');
+          if (panel) {
+            panel.querySelector('.actions').innerHTML = sideActions();
+            // The "more" block depends on dirty state, so it is rebuilt as a whole.
+            panel
+              .querySelectorAll('.more, .more + .help')
+              .forEach((n) => n.remove());
+            panel.insertAdjacentHTML('beforeend', moreActions());
+          }
+          const c = app.querySelector('#check-slot');
+          if (c) c.innerHTML = checkBox();
+        }
+
+        // Recompute issues: format problems always, completion problems after "Завершить" was pressed.
+        function collectIssues() {
+          const dr = state.draft;
+          const issues = {};
+          ['warmup', 'main'].forEach((sec) =>
+            dr[sec].forEach((r, i) =>
+              r.sets.forEach((s, j) => {
+                const e = ex(r.ex);
+                const msg =
+                  state.checked && sec === 'main'
+                    ? completionIssue(s, e)
+                    : formatIssue(s, e);
+                if (msg) issues[`${sec}-${i}-${j}`] = msg;
+              }),
+            ),
+          );
+          state.issues = issues;
+        }
+        function refreshSet(key) {
+          const li = app.querySelector(`.set[data-key="${key}"]`);
+          if (!li) return;
+          const [sec, ei, si] = key.split('-');
+          const s = state.draft[sec][ei].sets[si];
+          const e = ex(state.draft[sec][ei].ex);
+          // Cardio rows have no weight field, so look boxes up by their input.
+          const wBox = li.querySelector('[data-f="weight"]')?.closest('.num');
+          const aBox = li.querySelector('[data-f="amount"]').closest('.num');
+          if (wBox) wBox.className = `num ${weightCls(sec, s, e)}`;
+          aBox.className = `num ${amountCls(s)}`;
+          li.querySelector('.set-err').textContent = state.issues[key] || '';
+        }
+        function markDirty() {
+          if (!state.dirty) {
+            state.dirty = true;
+            refreshSide();
+          } else {
+            const slot = app.querySelector('.save-slot');
+            if (slot) slot.innerHTML = saveState();
+          }
+        }
+
+        app.addEventListener('input', (e) => {
+          const t = e.target;
+          if (!state.draft) {
+            if (t.matches('.input')) {
+              t.removeAttribute('aria-invalid');
+              const err = t.closest('form')?.querySelector('.err');
+              if (err) err.textContent = '';
+            }
+            return;
+          }
+          if (t.id === 'w-name') {
+            state.draft.name = t.value;
+            if (state.nameErr && t.value.trim()) {
+              state.nameErr = '';
+              t.removeAttribute('aria-invalid');
+              app.querySelector('#w-name-err').textContent = '';
+            }
+            return markDirty();
+          }
+          if (t.id === 'w-note') {
+            state.draft.note = t.value;
+            return markDirty();
+          }
+          if (t.dataset.key) {
+            const [sec, ei, si] = t.dataset.key.split('-');
+            state.draft[sec][ei].sets[si][t.dataset.f] = t.value;
+            if (t.dataset.f === 'mode')
+              t.closest('.num').querySelector('input').placeholder =
+                t.value === 'time' ? '5–7' : '8–10';
+            // While typing, keep errors that were already shown in sync, but don't flag a half-typed value.
+            const before = { ...state.issues };
+            collectIssues();
+            if (
+              !before[t.dataset.key] &&
+              e.type === 'input' &&
+              t.dataset.f !== 'mode'
+            )
+              delete state.issues[t.dataset.key];
+            Object.keys({ ...before, ...state.issues }).forEach(refreshSet);
+            const m = app.querySelector('#meter-slot');
+            if (m) m.innerHTML = meter();
+            const c = app.querySelector('#check-slot');
+            if (c) c.innerHTML = checkBox();
+            markDirty();
+          }
+        });
+        // Show format errors once the person leaves the field.
+        app.addEventListener('focusout', (e) => {
+          const t = e.target;
+          if (!state.draft || !t.dataset?.key || t.dataset.f === 'mode') return;
+          collectIssues();
+          refreshSet(t.dataset.key);
+          const c = app.querySelector('#check-slot');
+          if (c) c.innerHTML = checkBox();
+          const m = app.querySelector('#meter-slot');
+          if (m) m.innerHTML = meter();
+        });
+
+        function persist() {
+          const dr = state.draft;
+          const saved = clone(dr);
+          delete saved.isNew;
+          workouts.set(dr.date, saved);
+          dr.isNew = false;
+          state.dirty = false;
+        }
+        function validateForSave() {
+          const dr = state.draft;
+          state.nameErr = dr.name.trim()
+            ? ''
+            : 'Введите название. По нему тренировку видно в календаре.';
+          collectIssues();
+          return !state.nameErr && !Object.keys(state.issues).length;
+        }
+        function doSave() {
+          state.checked = false;
+          state.general = [];
+          if (!validateForSave()) {
+            renderEditor();
+            (
+              app.querySelector('#w-name[aria-invalid]') ||
+              app.querySelector('.check')
+            )?.scrollIntoView({ block: 'center' });
+            app.querySelector('#w-name[aria-invalid]')?.focus();
+            return false;
+          }
+          persist();
+          renderEditor();
+          toast('Тренировка сохранена');
+          return true;
+        }
+        function doComplete() {
+          const dr = state.draft;
+          state.checked = true;
+          state.general = [];
+          validateForSave();
+          if (dr.date > TODAY_ISO) {
+            state.general.push(
+              `Завершить можно тренировку на сегодня или прошедшую дату. Сохраните её сейчас и завершите ${dayMonth(dr.date)}.`,
+            );
+            state.issues = Object.fromEntries(
+              Object.entries(state.issues).filter(
+                ([k]) => !k.startsWith('main'),
+              ),
+            );
+            state.checked = false;
+          } else if (!mainSets().length) {
+            state.general.push(
+              'Добавьте хотя бы один подход в основную часть.',
+            );
+          }
+          if (state.nameErr)
+            state.general.unshift('Введите название тренировки.');
+          if (state.general.length || Object.keys(state.issues).length) {
+            renderEditor();
+            app
+              .querySelector('.check')
+              ?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            return;
+          }
+          dr.done = true;
+          state.checked = false;
+          state.issues = {};
+          persist();
+          renderEditor();
+          toast('Тренировка завершена. Результаты попали в прогресс');
+        }
+
+        // ---------- Dialogs ----------
+        function pickExercise(sec) {
+          const used = new Set(state.draft[sec].map((r) => r.ex));
+          const list = (q) => {
+            const items = CATALOG.filter(
+              (e) =>
+                !e.archived &&
+                !used.has(e.id) &&
+                e.name.toLowerCase().includes(q.toLowerCase()),
+            );
+            return items.length
+              ? items
+                  .map(
+                    (e) =>
+                      `<button type="button" class="pick" data-pick="${e.id}"><b>${esc(e.name)}</b><span>${methodShort(e)}</span></button>`,
+                  )
+                  .join('')
+              : '<p class="empty">Такого упражнения нет в справочнике или оно уже добавлено в этот раздел. Новые упражнения добавляет администратор справочника.</p>';
+          };
+          openDialog(
+            `
+      <h2 id="dlg-title">${sec === 'warmup' ? 'Упражнение для разминки' : 'Упражнение для основной части'}</h2>
+      <div class="field"><label for="pick-q">Поиск по справочнику</label><input class="input" id="pick-q" autocomplete="off" placeholder="Например, жим"></div>
+      <div class="pick-list" id="pick-list">${list('')}</div>
+      <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Отмена</button></div>`,
+            (root) => {
+              const q = root.querySelector('#pick-q');
+              q.focus();
+              q.addEventListener('input', () => {
+                root.querySelector('#pick-list').innerHTML = list(
+                  q.value.trim(),
+                );
+              });
+              root.addEventListener('click', onPick);
+            },
+          );
+          function onPick(e) {
+            const b = e.target.closest('[data-pick]');
+            if (e.target.closest('[data-close]')) {
+              dlg.removeEventListener('click', onPick);
+              return dlg.close();
+            }
+            if (!b) return;
+            dlg.removeEventListener('click', onPick);
+            const cat = ex(b.dataset.pick);
+            state.draft[sec].push({
+              ex: cat.id,
+              sets: [
+                S('', '', sec === 'warmup' && cat.cardio ? 'time' : 'reps'),
+              ],
+            });
+            dlg.close();
+            state.dirty = true;
+            renderEditor();
+            const idx = state.draft[sec].length - 1;
+            const first = app.querySelector(
+              `[data-key="${sec}-${idx}-0"][data-f="weight"]`,
+            );
+            first?.closest('.ex').scrollIntoView({ block: 'center' });
+            first?.focus();
+          }
+        }
+
+        function dateDialog(mode) {
+          const dr = state.draft;
+          const isCopy = mode === 'copy';
+          openDialog(
+            `
+      <h2 id="dlg-title">${isCopy ? 'Копировать тренировку' : 'Перенести тренировку'}</h2>
+      <p class="help">${isCopy ? 'Копия станет отдельной незавершённой тренировкой со всеми упражнениями, подходами и заметкой. Исходная запись не изменится.' : 'Содержимое сохранится, а ' + dayMonth(dr.date) + ' освободится.'}</p>
+      <form id="date-form" class="auth-form" novalidate>
+        <div class="field"><label for="target-date">Новая дата</label><input class="input" type="date" id="target-date" value="${iso(addDays(parseIso(dr.date), 7))}" aria-describedby="target-err"></div>
+        ${isCopy ? `<div class="field"><label for="copy-name">Название копии</label><input class="input" id="copy-name" value="${esc(dr.name)}"></div>` : ''}
+        <p class="err" id="target-err"></p>
+        <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Отмена</button><button class="btn btn-primary" type="submit">${isCopy ? 'Создать копию' : 'Перенести'}</button></div>
+      </form>`,
+            (root) => {
+              root.querySelector('[data-close]').onclick = () => dlg.close();
+              root.querySelector('#date-form').onsubmit = (ev) => {
+                ev.preventDefault();
+                const target = root.querySelector('#target-date').value;
+                const err = root.querySelector('#target-err');
+                if (!target) {
+                  err.textContent = 'Выберите дату.';
+                  return;
+                }
+                const busy = workouts.get(target);
+                if (busy) {
+                  err.textContent = `На ${dayMonth(target)} уже есть тренировка «${busy.name}». Выберите свободную дату.`;
+                  return;
+                }
+                if (isCopy) {
+                  const name = root.querySelector('#copy-name').value.trim();
+                  if (!name) {
+                    err.textContent = 'Введите название копии.';
+                    return;
+                  }
+                  const src = workouts.get(dr.date);
+                  const skipped = [];
+                  const keep = (rows) =>
+                    rows.filter((r) => {
+                      if (ex(r.ex).archived) {
+                        skipped.push(ex(r.ex).name);
+                        return false;
+                      }
+                      return true;
+                    });
+                  workouts.set(target, {
+                    ...clone(src),
+                    date: target,
+                    name,
+                    done: false,
+                    warmup: keep(clone(src.warmup)),
+                    main: keep(clone(src.main)),
+                  });
+                  openDialog(
+                    `
+            <h2 id="dlg-title">Копия создана на ${dayMonth(target)}</h2>
+            ${skipped.length ? `<div class="notice"><p>Архивные упражнения не скопированы: ${esc([...new Set(skipped)].join(', '))}. Их больше нет в справочнике для новых тренировок.</p></div>` : '<p class="help">Все упражнения и подходы скопированы.</p>'}
+            <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Остаться здесь</button><button class="btn btn-primary" type="button" data-goto>Открыть копию</button></div>`,
+                    (r2) => {
+                      r2.querySelector('[data-close]').onclick = () =>
+                        dlg.close();
+                      r2.querySelector('[data-goto]').onclick = () => {
+                        dlg.close();
+                        state.view = new Date(
+                          parseIso(target).getFullYear(),
+                          parseIso(target).getMonth(),
+                          1,
+                        );
+                        go(`day-${target}`);
+                      };
+                    },
+                  );
+                } else {
+                  const w = workouts.get(dr.date);
+                  workouts.delete(dr.date);
+                  workouts.set(target, { ...w, date: target });
+                  dlg.close();
+                  state.selected = target;
+                  go(`day-${target}`);
+                  toast(`Тренировка перенесена на ${dayMonth(target)}`);
+                }
+              };
+            },
+          );
+        }
+
+        function deleteDialog() {
+          const dr = state.draft;
+          openDialog(
+            `
+      <h2 id="dlg-title">Удалить тренировку?</h2>
+      <p>«${esc(dr.name)}» на ${dayMonth(dr.date)} исчезнет из дневника, дата освободится. Это нельзя отменить.</p>
+      <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-close>Отмена</button><button class="btn btn-danger" type="button" data-ok>Удалить</button></div>`,
+            (root) => {
+              root.querySelector('[data-close]').onclick = () => dlg.close();
+              root.querySelector('[data-close]').focus();
+              root.querySelector('[data-ok]').onclick = () => {
+                workouts.delete(dr.date);
+                dlg.close();
+                state.selected = dr.date;
+                go('calendar');
+                toast(`Тренировка удалена, ${dayMonth(dr.date)} свободно`);
+              };
+            },
+          );
+        }
+
+        function leaveDialog(target) {
+          openDialog(
+            `
+      <h2 id="dlg-title">Сохранить изменения?</h2>
+      <p>В тренировке есть несохранённые изменения.</p>
+      <div class="dlg-actions"><button class="btn btn-ghost" type="button" data-drop>Выйти без сохранения</button><button class="btn btn-primary" type="button" data-save>Сохранить и выйти</button></div>`,
+            (root) => {
+              root.querySelector('[data-drop]').onclick = () => {
+                dlg.close();
+                state.dirty = false;
+                go(target);
+              };
+              root.querySelector('[data-save]').onclick = () => {
+                dlg.close();
+                if (doSave()) go(target);
+              };
+            },
+          );
+        }
+
+        // ---------- Clicks ----------
+        app.addEventListener('click', (e) => {
+          const modeBtn = e.target.closest('[data-mode]');
+          if (modeBtn) {
+            state.authMode = modeBtn.dataset.mode;
+            renderAuth();
+            app.querySelector('h1')?.focus();
+            return;
+          }
+          const b = e.target.closest('[data-act]');
+          if (!b || b.disabled) return;
+          const act = b.dataset.act;
+          const dr = state.draft;
+          switch (act) {
+            case 'toggle-pass': {
+              const input = app.querySelector(
+                `#${b.getAttribute('aria-controls')}`,
+              );
+              const show = input.type === 'password';
+              input.type = show ? 'text' : 'password';
+              b.textContent = show ? 'Скрыть' : 'Показать';
+              break;
+            }
+            case 'open-mail':
+              state.authMode = 'set-password';
+              renderAuth();
+              app.querySelector('#new-pass')?.focus();
+              break;
+            case 'resend':
+              toast(
+                'Письмо отправлено ещё раз. Предыдущая ссылка больше не действует',
+              );
+              break;
+            case 'logout':
+              e.preventDefault();
+              if (state.draft && state.dirty) return leaveDialog('login');
+              state.authMode = 'login';
+              go('login');
+              break;
+            case 'month': {
+              const d = Number(b.dataset.d);
+              state.view =
+                d === 0
+                  ? new Date(TODAY.getFullYear(), TODAY.getMonth(), 1)
+                  : new Date(
+                      state.view.getFullYear(),
+                      state.view.getMonth() + d,
+                      1,
+                    );
+              if (d === 0) state.selected = TODAY_ISO;
+              renderCalendar();
+              app
+                .querySelector(`[data-act="month"][data-d="${b.dataset.d}"]`)
+                ?.focus();
+              break;
+            }
+            case 'select': {
+              state.selected = b.dataset.date;
+              renderCalendar();
+              app.querySelector(`.day[data-date="${state.selected}"]`)?.focus();
+              if (window.matchMedia('(max-width: 960px)').matches)
+                app
+                  .querySelector('.daycard')
+                  ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+              break;
+            }
+            case 'open':
+              state.selected = b.dataset.date;
+              go(`day-${b.dataset.date}`);
+              break;
+            case 'back':
+              e.preventDefault();
+              if (state.dirty) return leaveDialog('calendar');
+              state.selected = dr.date;
+              go('calendar');
+              break;
+            case 'pick':
+              pickExercise(b.dataset.sec);
+              break;
+            case 'add-set': {
+              const row = dr[b.dataset.sec][b.dataset.ei];
+              const last = row.sets[row.sets.length - 1];
+              row.sets.push(last ? { ...last } : S('', '', 'reps'));
+              state.dirty = true;
+              collectIssues();
+              renderEditor();
+              const key = `${b.dataset.sec}-${b.dataset.ei}-${row.sets.length - 1}`;
+              app
+                .querySelector(`[data-key="${key}"][data-f="amount"]`)
+                ?.focus();
+              break;
+            }
+            case 'rm-set': {
+              const [sec, ei, si] = b.dataset.key.split('-');
+              const row = dr[sec][ei];
+              row.sets.splice(si, 1);
+              if (!row.sets.length) dr[sec].splice(ei, 1);
+              state.dirty = true;
+              collectIssues();
+              renderEditor();
+              toast(
+                row.sets.length
+                  ? 'Подход удалён'
+                  : 'Упражнение убрано из тренировки',
+              );
+              break;
+            }
+            case 'rm-ex':
+              dr[b.dataset.sec].splice(b.dataset.ei, 1);
+              state.dirty = true;
+              collectIssues();
+              renderEditor();
+              toast('Упражнение убрано из тренировки');
+              break;
+            case 'focus': {
+              const input = app.querySelector(
+                `[data-key="${b.dataset.key}"][data-f="amount"]`,
+              );
+              const [sec, ei, si] = b.dataset.key.split('-');
+              const s = dr[sec][ei].sets[si];
+              const target =
+                amountKind(s) === 'exact'
+                  ? app.querySelector(
+                      `[data-key="${b.dataset.key}"][data-f="weight"]`,
+                    )
+                  : input;
+              target?.scrollIntoView({ block: 'center' });
+              target?.focus();
+              target?.select();
+              break;
+            }
+            case 'save':
+              doSave();
+              break;
+            case 'complete':
+              doComplete();
+              break;
+            case 'undone':
+              dr.done = false;
+              persist();
+              renderEditor();
+              toast(
+                'Отметка снята. До повторного завершения тренировки нет на графиках',
+              );
+              break;
+            case 'move':
+              dateDialog('move');
+              break;
+            case 'copy':
+              dateDialog('copy');
+              break;
+            case 'delete':
+              deleteDialog();
+              break;
+          }
+        });
+
+        route();
+      })();
+    </script>
+  </body>
+</html>

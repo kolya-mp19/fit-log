@@ -2,3 +2,6 @@
 **/dist/
 **/pnpm-lock.yaml
 /web/src/api/contract.d.ts
+
+# Исходный прототип должен сохраняться без изменений.
+/docs/prototype/prototype.html
