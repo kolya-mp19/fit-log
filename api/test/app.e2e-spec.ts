@@ -6,6 +6,7 @@ import type { App } from 'supertest/types.js';
 import { z } from 'zod';
 import { configureHttpApp } from '../src/app-http.js';
 import { AppModule } from '../src/app.module.js';
+import { PrismaService } from '../src/modules/database/prisma.service.js';
 
 const requestSchema = z.object({ name: z.string().min(1) });
 
@@ -24,7 +25,10 @@ describe('HTTP API (e2e)', () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
       controllers: [ValidationTestController],
-    }).compile();
+    })
+      .overrideProvider(PrismaService)
+      .useValue({})
+      .compile();
 
     app = moduleFixture.createNestApplication();
     configureHttpApp(app);

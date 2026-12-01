@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: fit_log
+      POSTGRES_USER: fit_log
+      POSTGRES_PASSWORD: fit_log_local
+    ports:
+      - '127.0.0.1:${FIT_LOG_POSTGRES_PORT:-55432}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'fit_log', '-d', 'fit_log']
+      interval: 2s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres_data:
