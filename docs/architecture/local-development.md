@@ -23,7 +23,7 @@ docker compose up -d --wait postgres
 pnpm --dir api exec prisma migrate deploy
 ```
 
-PostgreSQL доступен на `127.0.0.1:55432`. Для параллельного запуска в другом worktree задай свободный порт через `$env:FIT_LOG_POSTGRES_PORT` перед запуском Compose и укажи его в `DATABASE_URL` этого worktree. Чтобы использовать собственный PostgreSQL, укажи его URL и пропусти запуск Compose. После изменения моделей создай миграцию в локальной базе командой `pnpm --dir api exec prisma migrate dev --name <имя>`.
+PostgreSQL доступен на `127.0.0.1:55432`. Для параллельного запуска в другом worktree задай свободный порт через `$env:FIT_LOG_POSTGRES_PORT` перед запуском Compose и укажи его в `DATABASE_URL` этого worktree. Для собственной базы нужен PostgreSQL 17 или новее с кодировкой UTF8. Для подключения укажи его URL и пропусти запуск Compose. После изменения моделей создай миграцию в локальной базе командой `pnpm --dir api exec prisma migrate dev --name <имя>`.
 
 Собери React и запусти Nest. Nest CLI загрузит `api/.env`. При старте Nest проверяет соединение с базой.
 
