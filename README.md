@@ -25,6 +25,7 @@ Nest раздаёт сборку React из `web/dist` и отвечает на 
 - [Сценарии приёмки][acceptance]
 - [Словарь предметной области][context]
 - [Обзор продукта и журнал ADR][architecture]
+- [Неизменяемый прототип интерфейса][prototype]
 
 [local-web]: http://localhost:3000/
 [local-api]: http://localhost:3000/api
@@ -33,3 +34,4 @@ Nest раздаёт сборку React из `web/dist` и отвечает на 
 [acceptance]: docs/requirements/acceptance.md
 [context]: CONTEXT.md
 [architecture]: docs/architecture/README.md
+[prototype]: docs/prototype/README.md
