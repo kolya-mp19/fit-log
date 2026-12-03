@@ -1,0 +1,109 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Account {
+  id                Int                @id @default(autoincrement())
+  normalizedEmail   String             @unique
+  passwordHash      String?
+  emailConfirmedAt  DateTime?          @db.Timestamptz(3)
+  /// При регистрации аккаунт и счётчик создаются одной транзакцией.
+  loginAttemptState LoginAttemptState?
+  tokens            AccountToken[]
+  workouts          Workout[]
+}
+
+model LoginAttemptState {
+  accountId                  Int       @id
+  account                    Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  failedLoginCount           Int       @default(0)
+  failedLoginWindowStartedAt DateTime? @db.Timestamptz(3)
+  lockedAt                   DateTime? @db.Timestamptz(3)
+}
+
+model AccountToken {
+  accountId Int
+  account   Account             @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  purpose   AccountTokenPurpose
+  tokenHash String              @unique
+  expiresAt DateTime            @db.Timestamptz(3)
+  usedAt    DateTime?           @db.Timestamptz(3)
+
+  @@id([accountId, purpose])
+}
+
+enum AccountTokenPurpose {
+  REGISTRATION
+  PASSWORD_RESET
+}
+
+model Exercise {
+  id               Int               @id @default(autoincrement())
+  name             String
+  unit             ExerciseUnit
+  weightMode       WeightMode
+  isBodyweight     Boolean
+  isArchived       Boolean           @default(false)
+  workoutExercises WorkoutExercise[]
+}
+
+enum ExerciseUnit {
+  REPETITIONS
+  MINUTES
+  SECONDS
+}
+
+enum WeightMode {
+  TOTAL
+  PER_SIDE
+}
+
+model Workout {
+  id          Int               @id @default(autoincrement())
+  athleteId   Int
+  athlete     Account           @relation(fields: [athleteId], references: [id])
+  date        DateTime          @db.Date
+  title       String
+  note        String?
+  isCompleted Boolean           @default(false)
+  exercises   WorkoutExercise[]
+
+  @@unique([athleteId, date])
+}
+
+model WorkoutExercise {
+  id         Int            @id @default(autoincrement())
+  workoutId  Int
+  workout    Workout        @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  section    WorkoutSection
+  position   Int
+  exerciseId Int
+  exercise   Exercise       @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  sets       WorkoutSet[]
+
+  @@unique([workoutId, section, exerciseId])
+  @@unique([workoutId, section, position])
+}
+
+enum WorkoutSection {
+  WARMUP
+  MAIN
+}
+
+model WorkoutSet {
+  id                Int             @id @default(autoincrement())
+  workoutExerciseId Int
+  workoutExercise   WorkoutExercise @relation(fields: [workoutExerciseId], references: [id], onDelete: Cascade)
+  position          Int
+  quantity          Int
+  weightKg          Decimal?        @db.Decimal(10, 1)
+
+  @@unique([workoutExerciseId, position])
+}
