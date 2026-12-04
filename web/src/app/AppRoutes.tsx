@@ -6,13 +6,23 @@ const HealthPage = lazy(async () => {
   return import('../App');
 });
 
-export function AppRoutes({ pathname }: { pathname: string }) {
+export function AppRoutes({
+  pathname,
+  search,
+}: {
+  pathname: string;
+  search: string;
+}) {
   switch (pathname.replace(/\/$/, '')) {
     case '':
     case '/register':
       return <RegistrationPage />;
     case '/confirm-email':
-      return <RegistrationPage confirmation />;
+      return (
+        <RegistrationPage
+          confirmationToken={new URLSearchParams(search).get('token')}
+        />
+      );
     case '/health':
       return (
         <Suspense>

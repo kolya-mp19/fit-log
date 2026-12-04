@@ -1,10 +1,11 @@
+import { ConfirmRegistration } from '../../features/confirm-registration';
 import { RequestRegistrationEmail } from '../../features/request-registration-email';
 import styles from './RegistrationPage.module.css';
 
 export function RegistrationPage({
-  confirmation = false,
+  confirmationToken,
 }: {
-  confirmation?: boolean;
+  confirmationToken?: string | null;
 }) {
   return (
     <main className={styles.page}>
@@ -34,14 +35,8 @@ export function RegistrationPage({
       </section>
       <section className={styles.panel} aria-labelledby="registration-heading">
         <div className={styles.card}>
-          {confirmation ? (
-            <>
-              <h1 id="registration-heading">Установка пароля</h1>
-              <p>Установка пароля пока недоступна в этой версии Fit Log.</p>
-              <a className={styles.homeLink} href="/">
-                На главную
-              </a>
-            </>
+          {confirmationToken !== undefined ? (
+            <ConfirmRegistration token={confirmationToken} />
           ) : (
             <RequestRegistrationEmail />
           )}

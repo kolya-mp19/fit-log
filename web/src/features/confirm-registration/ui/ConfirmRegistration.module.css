@@ -1,0 +1,26 @@
+.hint {
+  color: var(--steel);
+}
+
+.form,
+.field {
+  display: grid;
+}
+
+.form {
+  gap: 18px;
+}
+
+.field {
+  gap: 6px;
+}
+
+.field label,
+.error {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.error {
+  color: var(--alert);
+}

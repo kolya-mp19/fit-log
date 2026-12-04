@@ -6,7 +6,10 @@ import { UiProvider } from './shared/ui-kit';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <UiProvider>
-      <AppRoutes pathname={window.location.pathname} />
+      <AppRoutes
+        pathname={window.location.pathname}
+        search={window.location.search}
+      />
     </UiProvider>
   </StrictMode>,
 );
