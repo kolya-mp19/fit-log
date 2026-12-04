@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import dayjs, { type Dayjs } from 'dayjs';
 import 'dayjs/locale/ru';
-import { Button, Calendar, Modal, useErrorToast } from '../../shared/ui-kit';
+import {
+  Button,
+  Calendar,
+  Modal,
+  useErrorToast,
+  useSuccessToast,
+} from '../../shared/ui-kit';
 import { CreateWorkoutForm } from '../../features/create-workout';
 import { WorkoutDetailsPanel } from '../../features/edit-workout';
 import { listWorkouts, type CalendarWorkout } from './api/list-workouts';
@@ -47,7 +53,9 @@ function WorkoutMonth({
   const [workouts, setWorkouts] = useState<CalendarWorkout[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [openDate, setOpenDate] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const showError = useErrorToast();
+  const showSuccess = useSuccessToast();
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
@@ -160,6 +168,9 @@ function WorkoutMonth({
       {openDate && (
         <Modal
           open
+          closable={!saving}
+          keyboard={!saving}
+          mask={{ closable: !saving }}
           onCancel={() => setOpenDate(null)}
           footer={null}
           title={dateFormat.format(dayjs(openDate).toDate())}
@@ -169,7 +180,14 @@ function WorkoutMonth({
               key={selectedWorkout.id}
               athleteId={athleteId}
               workoutId={selectedWorkout.id}
-              onUpdated={updateCalendar}
+              onLoaded={updateCalendar}
+              saving={saving}
+              onSavingChange={setSaving}
+              onSaved={(updated) => {
+                updateCalendar(updated);
+                setOpenDate(null);
+                showSuccess('Изменения сохранены.');
+              }}
             />
           ) : (
             <CreateWorkoutForm

@@ -5,20 +5,23 @@ import { saveWorkout, type WorkoutDetails } from '../api/workout-details';
 export function EditWorkoutForm({
   athleteId,
   workout,
+  saving,
+  onSavingChange,
   onSaved,
   onReload,
 }: {
   athleteId: number;
   workout: WorkoutDetails;
+  saving: boolean;
+  onSavingChange: (saving: boolean) => void;
   onSaved: (updated: WorkoutDetails) => void;
   onReload: () => void;
 }) {
   const [title, setTitle] = useState(workout.title);
   const [note, setNote] = useState(workout.note ?? '');
   const [status, setStatus] = useState<
-    'ready' | 'saving' | 'saved' | 'invalid-title' | 'conflict' | 'failed'
+    'ready' | 'invalid-title' | 'conflict' | 'failed'
   >('ready');
-  const saving = status === 'saving';
   const invalidTitle = status === 'invalid-title';
   const changed = title !== workout.title || note !== (workout.note ?? '');
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -28,7 +31,8 @@ export function EditWorkoutForm({
       setStatus('invalid-title');
       return;
     }
-    setStatus('saving');
+    setStatus('ready');
+    onSavingChange(true);
     try {
       const result = await saveWorkout(athleteId, workout.id, {
         title,
@@ -38,14 +42,11 @@ export function EditWorkoutForm({
       if (result === 'signed-out') window.location.replace('/login');
       else if (result === 'athlete-changed') window.location.reload();
       else if (typeof result === 'string') setStatus(result);
-      else {
-        setTitle(result.title);
-        setNote(result.note ?? '');
-        setStatus('saved');
-        onSaved(result);
-      }
+      else onSaved(result);
     } catch {
       setStatus('failed');
+    } finally {
+      onSavingChange(false);
     }
   }
 
@@ -98,9 +99,6 @@ export function EditWorkoutForm({
         >
           Сохранить изменения
         </Button>
-      )}
-      {status === 'saved' && !changed && (
-        <p role="status">Изменения сохранены.</p>
       )}
     </StackedForm>
   );

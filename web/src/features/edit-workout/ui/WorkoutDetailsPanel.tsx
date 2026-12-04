@@ -7,11 +7,17 @@ import styles from './WorkoutDetailsPanel.module.css';
 export function WorkoutDetailsPanel({
   athleteId,
   workoutId,
-  onUpdated,
+  onLoaded,
+  saving,
+  onSavingChange,
+  onSaved,
 }: {
   athleteId: number;
   workoutId: number;
-  onUpdated: (workout: WorkoutDetails) => void;
+  onLoaded: (workout: WorkoutDetails) => void;
+  saving: boolean;
+  onSavingChange: (saving: boolean) => void;
+  onSaved: (workout: WorkoutDetails) => void;
 }) {
   const [workout, setWorkout] = useState<WorkoutDetails | null>(null);
   const [failed, setFailed] = useState(false);
@@ -31,7 +37,7 @@ export function WorkoutDetailsPanel({
         else if (result === 'athlete-changed') window.location.reload();
         else {
           setWorkout(result);
-          onUpdated(result);
+          onLoaded(result);
         }
       } catch {
         if (controller.signal.aborted) return;
@@ -41,7 +47,7 @@ export function WorkoutDetailsPanel({
     }
     void load();
     return () => controller.abort();
-  }, [athleteId, workoutId, attempt, showError, onUpdated]);
+  }, [athleteId, workoutId, attempt, showError, onLoaded]);
 
   function reload() {
     setWorkout(null);
@@ -64,10 +70,9 @@ export function WorkoutDetailsPanel({
       athleteId={athleteId}
       workout={workout}
       onReload={reload}
-      onSaved={(updated) => {
-        setWorkout(updated);
-        onUpdated(updated);
-      }}
+      saving={saving}
+      onSavingChange={onSavingChange}
+      onSaved={onSaved}
     />
   );
 }

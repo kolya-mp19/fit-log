@@ -1,16 +1,16 @@
 import { ConfigProvider, message } from 'antd';
 import ruRU from 'antd/locale/ru_RU';
 import type { ReactNode } from 'react';
-import { ErrorToastContext } from './use-error-toast';
+import { ToastContext } from './use-toast';
 import './styles/base.css';
 
-function ErrorToastProvider({ children }: { children: ReactNode }) {
+function ToastProvider({ children }: { children: ReactNode }) {
   const [messages, holder] = message.useMessage({ duration: 5, maxCount: 1 });
   return (
-    <ErrorToastContext.Provider value={messages.error}>
+    <ToastContext.Provider value={messages}>
       {holder}
       {children}
-    </ErrorToastContext.Provider>
+    </ToastContext.Provider>
   );
 }
 
@@ -57,7 +57,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
         },
       }}
     >
-      <ErrorToastProvider>{children}</ErrorToastProvider>
+      <ToastProvider>{children}</ToastProvider>
     </ConfigProvider>
   );
 }
