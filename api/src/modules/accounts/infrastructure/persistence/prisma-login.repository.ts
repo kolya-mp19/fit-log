@@ -1,4 +1,5 @@
 import type { PrismaService } from '../../../database/prisma.service.js';
+import { lockAccount } from './lock-account.js';
 import type {
   LoginRepository,
   SessionAccountRepository,
@@ -53,15 +54,16 @@ export class PrismaLoginRepository
     decide: (current: LoginAttemptState) => LoginDecision,
   ): Promise<AttemptOutcome> {
     return this.prisma.$transaction(async (tx) => {
-      // Argon2 runs outside the transaction. Recheck the credentials under the lock
-      // so a changed password cannot authorize a login or consume an attempt.
-      const [current] = await tx.$queryRaw<LoginAttemptState[]>`
-        SELECT s."failedLoginCount", s."failedLoginWindowStartedAt", s."lockedAt"
-        FROM "Account" a JOIN "LoginAttemptState" s ON s."accountId" = a.id
-        WHERE a.id = ${credentials.id} AND a."passwordHash" = ${credentials.passwordHash}
-          AND a."emailConfirmedAt" IS NOT NULL
-        FOR UPDATE OF a, s
-      `;
+      // Argon2 ran before this transaction, so the password may have changed.
+      const account = await lockAccount(tx, {
+        id: credentials.id,
+        passwordHash: credentials.passwordHash,
+        emailConfirmedAt: { not: null },
+      });
+      if (!account) return 'invalid';
+      const current = await tx.loginAttemptState.findUnique({
+        where: { accountId: account.id },
+      });
       if (!current) return 'invalid';
       const { outcome, nextState } = decide(current);
       if (nextState)

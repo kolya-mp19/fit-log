@@ -1,4 +1,4 @@
-import { Prisma } from '../../../../generated/prisma/client.js';
+import { lockAccount } from './lock-account.js';
 import type { RegistrationConfirmationRepository } from '../../application/ports/registration-confirmation.js';
 import type { PrismaService } from '../../../database/prisma.service.js';
 import type {
@@ -29,27 +29,37 @@ export class PrismaRegistrationRepository
     tokenHash: string,
     passwordHash: string,
   ): Promise<boolean> {
-    // Resend also locks the account first. Recheck the token after that lock
-    // so a concurrent resend or confirmation cannot reuse the old link.
-    const confirmedAccounts = await this.prisma.$executeRaw`
-      WITH locked_account AS (
-        SELECT a.id FROM "Account" a
-        JOIN "EmailLink" l ON l."accountId" = a.id
-        WHERE l."tokenHash" = ${tokenHash} AND a."emailConfirmedAt" IS NULL
-        FOR UPDATE OF a
-      ), confirmation AS MATERIALIZED (
-        SELECT id, clock_timestamp() AS confirmed_at FROM locked_account
-      ), used_link AS (
-        UPDATE "EmailLink" l SET "usedAt" = c.confirmed_at
-        FROM confirmation c
-        WHERE l."accountId" = c.id AND l."tokenHash" = ${tokenHash}
-          AND l.purpose = 'REGISTRATION' AND l."usedAt" IS NULL AND l."expiresAt" > c.confirmed_at
-        RETURNING l."accountId", l."usedAt"
-      )
-      UPDATE "Account" a SET "passwordHash" = ${passwordHash}, "emailConfirmedAt" = l."usedAt"
-      FROM used_link l WHERE a.id = l."accountId"
-    `;
-    return confirmedAccounts === 1;
+    return this.prisma.$transaction(async (tx) => {
+      const link = await tx.emailLink.findUnique({
+        where: { tokenHash, purpose: 'REGISTRATION' },
+        select: { accountId: true },
+      });
+      if (!link) return false;
+      const account = await lockAccount(tx, {
+        id: link.accountId,
+        emailConfirmedAt: null,
+      });
+      if (!account) return false;
+
+      // The link may have expired or been replaced while waiting for the account.
+      const confirmedAt = new Date();
+      const usedLinks = await tx.emailLink.updateMany({
+        where: {
+          accountId: account.id,
+          purpose: 'REGISTRATION',
+          tokenHash,
+          usedAt: null,
+          expiresAt: { gt: confirmedAt },
+        },
+        data: { usedAt: confirmedAt },
+      });
+      if (usedLinks.count === 0) return false;
+      await tx.account.update({
+        where: { id: account.id },
+        data: { passwordHash, emailConfirmedAt: confirmedAt },
+      });
+      return true;
+    });
   }
 
   async saveLinkForUnconfirmedAccount(
@@ -57,29 +67,30 @@ export class PrismaRegistrationRepository
     link: RegistrationLink,
     action: RegistrationAction,
   ): Promise<boolean> {
-    // Both paths lock the account before rotating its link. Resending never creates an account.
-    const lockUnconfirmedAccount =
-      action === 'register'
-        ? Prisma.sql`
-        INSERT INTO "Account" ("normalizedEmail") VALUES (${email})
-        ON CONFLICT ("normalizedEmail") DO UPDATE SET "normalizedEmail" = EXCLUDED."normalizedEmail"
-          WHERE "Account"."emailConfirmedAt" IS NULL
-        RETURNING id`
-        : Prisma.sql`
-        SELECT id FROM "Account" WHERE "normalizedEmail" = ${email} AND "emailConfirmedAt" IS NULL
-        FOR UPDATE`;
-    const issuedLinks = await this.prisma.$executeRaw`
-      WITH unconfirmed_account AS (${lockUnconfirmedAccount}), initial_login_attempts AS (
-        INSERT INTO "LoginAttemptState" ("accountId")
-        SELECT id FROM unconfirmed_account
-        ON CONFLICT ("accountId") DO NOTHING
-      )
-      INSERT INTO "EmailLink" ("accountId", purpose, "tokenHash", "expiresAt")
-      SELECT id, 'REGISTRATION'::"EmailLinkPurpose", ${link.tokenHash}, ${link.expiresAt}
-      FROM unconfirmed_account
-      ON CONFLICT ("accountId", purpose) DO UPDATE
-      SET "tokenHash" = EXCLUDED."tokenHash", "expiresAt" = EXCLUDED."expiresAt", "usedAt" = NULL
-    `;
-    return issuedLinks === 1;
+    return this.prisma.$transaction(async (tx) => {
+      if (action === 'register') {
+        await tx.account.createMany({
+          data: { normalizedEmail: email },
+          skipDuplicates: true,
+        });
+      }
+      const account = await lockAccount(tx, {
+        normalizedEmail: email,
+        emailConfirmedAt: null,
+      });
+      if (!account) return false;
+
+      const accountId = account.id;
+      await tx.loginAttemptState.createMany({
+        data: { accountId },
+        skipDuplicates: true,
+      });
+      await tx.emailLink.upsert({
+        where: { accountId_purpose: { accountId, purpose: 'REGISTRATION' } },
+        create: { accountId, purpose: 'REGISTRATION', ...link },
+        update: { ...link, usedAt: null },
+      });
+      return true;
+    });
   }
 }

@@ -25,8 +25,9 @@ export class PrismaService
   }
 
   async onModuleInit() {
-    // pg opens the first connection on a query, when it checks the credentials.
-    await this.$queryRaw`SELECT 1`;
+    // The pg pool connects lazily. Starting a transaction checks the credentials
+    // even before any feature tables exist.
+    await this.$transaction(() => Promise.resolve());
   }
 
   async onModuleDestroy() {
