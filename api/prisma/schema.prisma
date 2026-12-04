@@ -1,4 +1,5 @@
 generator client {
+  previewFeatures     = ["postgresqlExtensions"]
   provider            = "prisma-client"
   output              = "../src/generated/prisma"
   moduleFormat        = "esm"
@@ -6,7 +7,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  extensions = [citext]
 }
 
 model Account {
@@ -17,7 +19,7 @@ model Account {
   /// При регистрации аккаунт и счётчик создаются одной транзакцией.
   loginAttemptState LoginAttemptState?
   emailLinks        EmailLink[]
-  workouts          Workout[]
+  workouts          WorkoutSession[]
 }
 
 model LoginAttemptState {
@@ -44,46 +46,59 @@ enum EmailLinkPurpose {
   PASSWORD_RESET
 }
 
-model Exercise {
-  id               Int               @id @default(autoincrement())
-  name             String
+/// Упражнение из общего справочника. Задаёт единицу измерения и способ учёта веса во всех тренировках.
+model CatalogExercise {
+  id               Int                    @id @default(autoincrement())
+  name             String                 @unique @db.Citext
   unit             ExerciseUnit
-  weightPerSide    Boolean
+  weightPerSide    Boolean                @default(false)
   isBodyweight     Boolean
-  isArchived       Boolean           @default(false)
-  workoutExercises WorkoutExercise[]
+  isArchived       Boolean                @default(false)
+  workoutExercises WorkoutExerciseEntry[]
 }
 
 enum ExerciseUnit {
   REPETITIONS
-  MINUTES
   SECONDS
 }
 
-model Workout {
-  id          Int               @id @default(autoincrement())
+/// Одно занятие атлета на календарную дату. Объединяет разминку и основную часть, хранит заметку и отметку о завершении.
+model WorkoutSession {
+  id          Int                    @id @default(autoincrement())
   athleteId   Int
-  athlete     Account           @relation(fields: [athleteId], references: [id])
-  date        DateTime          @db.Date
+  athlete     Account                @relation(fields: [athleteId], references: [id])
+  date        DateTime               @db.Date
   title       String
   note        String?
-  isCompleted Boolean           @default(false)
-  exercises   WorkoutExercise[]
+  isCompleted Boolean                @default(false)
+  exercises   WorkoutExerciseEntry[]
 
   @@unique([athleteId, date])
 }
 
-model WorkoutExercise {
+/// Строка упражнения в разминке или основной части занятия. Задаёт место упражнения в разделе и объединяет его подходы.
+model WorkoutExerciseEntry {
+  id         Int             @id @default(autoincrement())
   workoutId  Int
-  workout    Workout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  workout    WorkoutSession  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
   exerciseId Int
-  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  exercise   CatalogExercise @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
   isWarmup   Boolean
   position   Int
-  /// Порядок элементов задаёт порядок подходов. Пример элемента — {"quantity": 8, "weightKg": 27.5}.
-  /// quantity — целое положительное число, weightKg — число с точностью до 0,1 кг или null.
-  sets       Json[]   @default([])
+  sets       WorkoutSet[]
 
-  @@id([workoutId, isWarmup, exerciseId])
+  @@unique([workoutId, isWarmup, exerciseId])
   @@unique([workoutId, isWarmup, position])
+}
+
+/// Один подход упражнения в конкретном занятии. Позиция задаёт порядок подходов внутри строки упражнения.
+model WorkoutSet {
+  exerciseEntryId Int
+  exerciseEntry   WorkoutExerciseEntry @relation(fields: [exerciseEntryId], references: [id], onDelete: Cascade)
+  position        Int
+  /// Количество повторений или секунд в единице измерения упражнения из справочника.
+  quantity        Int
+  weightKg        Decimal?             @db.Decimal(10, 1)
+
+  @@id([exerciseEntryId, position])
 }
