@@ -6,6 +6,7 @@ import { apiPath } from './app-http.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AccountsModule } from './modules/accounts/accounts.module.js';
+import { WorkoutsModule } from './modules/workouts/workouts.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -20,6 +21,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'api',
     }),
     AccountsModule,
+    WorkoutsModule,
     ServeStaticModule.forRoot({
       rootPath: resolve(import.meta.dirname, '../../web/dist'),
       exclude: apiPath,

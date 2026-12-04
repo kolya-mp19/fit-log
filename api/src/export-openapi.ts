@@ -3,10 +3,8 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { configureHttpApp } from './app-http.js';
 import { AppModule } from './app.module.js';
-import {
-  accessCookie,
-  refreshCookie,
-} from './modules/accounts/presentation/login.controller.js';
+import { accessCookie } from './http/athlete-http-access.js';
+import { refreshCookie } from './modules/accounts/presentation/login.controller.js';
 
 const app = await NestFactory.create(AppModule, {
   preview: true,

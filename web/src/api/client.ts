@@ -11,7 +11,7 @@ export function updateSessionCookies<T>(request: () => Promise<T>): Promise<T> {
 
 export async function requestWithSession<T extends { response: Response }>(
   request: () => Promise<T>,
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ): Promise<T> {
   const result = await request();
   if (result.response.status !== 401) return result;

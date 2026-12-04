@@ -35,6 +35,11 @@ export function UiProvider({ children }: { children: ReactNode }) {
           controlHeight: 44,
         },
         components: {
+          Modal: {
+            contentBg: 'var(--sheet)',
+            headerBg: 'var(--sheet)',
+            titleColor: 'var(--ink)',
+          },
           Message: { contentBg: 'var(--sheet)' },
           Button: {
             primaryColor: '#1a1e25',

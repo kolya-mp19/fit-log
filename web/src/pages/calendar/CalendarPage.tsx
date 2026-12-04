@@ -1,20 +1,16 @@
 import { useEffect, useState } from 'react';
-import dayjs from 'dayjs';
-import 'dayjs/locale/ru';
+import { onSessionChanged } from '../../api/session-changes';
 import { LogOutButton } from '../../features/log-out';
-import { Button, Calendar, useErrorToast } from '../../shared/ui-kit';
+import { Button, useErrorToast } from '../../shared/ui-kit';
 import { getCurrentAthlete } from './api/get-current-athlete';
 import { CalendarLoading } from './CalendarLoading';
+import { WorkoutCalendar } from './WorkoutCalendar';
 import styles from './CalendarPage.module.css';
 
 type PageState =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; email: string };
-const monthFormat = new Intl.DateTimeFormat('ru', {
-  month: 'long',
-  year: 'numeric',
-});
+  | { status: 'ready'; id: number; email: string };
 
 export default function CalendarPage() {
   const [state, setState] = useState<PageState>({ status: 'loading' });
@@ -26,7 +22,7 @@ export default function CalendarPage() {
         const athlete = await getCurrentAthlete(controller.signal);
         if (controller.signal.aborted) return;
         if (!athlete) window.location.replace('/login');
-        else setState({ status: 'ready', email: athlete.email });
+        else setState({ status: 'ready', ...athlete });
       } catch {
         if (controller.signal.aborted) return;
         setState({ status: 'error' });
@@ -43,7 +39,9 @@ export default function CalendarPage() {
       }
     }
     window.addEventListener('pageshow', recheckRestoredPage);
+    const unsubscribe = onSessionChanged(() => window.location.reload());
     return () => {
+      unsubscribe();
       controller.abort();
       window.removeEventListener('pageshow', recheckRestoredPage);
     };
@@ -65,33 +63,7 @@ export default function CalendarPage() {
         <LogOutButton />
       </header>
       <main className={styles.page}>
-        <section aria-label="Календарь тренировок">
-          <Calendar
-            headerRender={({ value, onChange }) => (
-              <div className={styles.monthHeader}>
-                <h1 className={styles.month}>
-                  {monthFormat.format(value.toDate())}
-                </h1>
-                <div className={styles.controls}>
-                  <Button
-                    aria-label="Предыдущий месяц"
-                    onClick={() => onChange(value.subtract(1, 'month'))}
-                  >
-                    ‹
-                  </Button>
-                  <Button onClick={() => onChange(dayjs())}>Сегодня</Button>
-                  <Button
-                    aria-label="Следующий месяц"
-                    onClick={() => onChange(value.add(1, 'month'))}
-                  >
-                    ›
-                  </Button>
-                </div>
-              </div>
-            )}
-          />
-        </section>
-        <p className={styles.empty}>В этом месяце тренировок пока нет.</p>
+        <WorkoutCalendar athleteId={state.id} />
       </main>
     </>
   );

@@ -18,15 +18,18 @@ import { RefreshSession } from './application/use-cases/refresh-session.js';
 import { AthleteSession } from './application/ports/athlete-session.js';
 import { JwtAthleteSession } from './infrastructure/adapters/jwt-athlete-session.js';
 import { PrismaLoginRepository } from './infrastructure/persistence/prisma-login.repository.js';
+import { LoginController } from './presentation/login.controller.js';
 import {
-  LoginController,
+  AthleteHttpAccess,
   webOriginToken,
-} from './presentation/login.controller.js';
+} from '../../http/athlete-http-access.js';
 
 @Module({
   imports: [DatabaseModule, MailModule],
   controllers: [RegistrationController, LoginController],
+  exports: [AthleteHttpAccess],
   providers: [
+    AthleteHttpAccess,
     {
       provide: webOriginToken,
       useFactory: readWebOrigin,

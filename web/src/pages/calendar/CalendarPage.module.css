@@ -21,28 +21,3 @@
   margin: auto;
   padding: clamp(20px, 4vw, 48px) 16px;
 }
-.monthHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 16px;
-}
-.month {
-  text-transform: capitalize;
-}
-.controls {
-  display: flex;
-  gap: 6px;
-}
-.empty {
-  margin-block-start: 20px;
-  color: var(--steel);
-}
-@media (max-width: 520px) {
-  .monthHeader {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-}

@@ -1,14 +1,12 @@
 import {
   Body,
   Controller,
-  ForbiddenException,
   Get,
   Header,
   Headers,
   HttpCode,
   HttpException,
   HttpStatus,
-  Inject,
   Post,
   Res,
   UnauthorizedException,
@@ -28,16 +26,15 @@ import { parseCookie } from 'cookie';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { validationErrorSchema, badRequestSchema } from '../../../app-http.js';
+import type { AthleteTokens } from '../application/ports/athlete-session.js';
 import {
-  AthleteSession,
-  type AthleteTokens,
-} from '../application/ports/athlete-session.js';
+  accessCookie,
+  AthleteHttpAccess,
+} from '../../../http/athlete-http-access.js';
 import { LogIn } from '../application/use-cases/log-in.js';
 import { RefreshSession } from '../application/use-cases/refresh-session.js';
 import { loginSchema } from '../validation/login.schema.js';
 
-export const webOriginToken = Symbol('webOrigin');
-export const accessCookie = 'fit_log_access';
 export const refreshCookie = 'fit_log_refresh';
 const sessionCookiePaths = {
   [accessCookie]: '/api',
@@ -54,8 +51,7 @@ export class LoginController {
   constructor(
     private readonly login: LogIn,
     private readonly refresh: RefreshSession,
-    private readonly session: AthleteSession,
-    @Inject(webOriginToken) private readonly webOrigin: URL,
+    private readonly access: AthleteHttpAccess,
   ) {}
 
   @Post('login')
@@ -85,7 +81,7 @@ export class LoginController {
     @Headers('origin') origin: string | undefined,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    this.verifyOrigin(origin);
+    this.access.verifyOrigin(origin);
     const tokens = await this.login.execute(body.email, body.password);
     if (tokens === 'invalid')
       throw new UnauthorizedException({ code: 'UNAUTHORIZED' });
@@ -115,7 +111,7 @@ export class LoginController {
     @Headers('cookie') cookies: string | undefined,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    this.verifyOrigin(origin);
+    this.access.verifyOrigin(origin);
     const token = parseCookie(cookies ?? '')[refreshCookie];
     const tokens = token && (await this.refresh.execute(token));
     if (!tokens) throw new UnauthorizedException({ code: 'UNAUTHORIZED' });
@@ -134,14 +130,9 @@ export class LoginController {
     @Headers('origin') origin: string | undefined,
     @Res({ passthrough: true }) response: Response,
   ): void {
-    this.verifyOrigin(origin);
+    this.access.verifyOrigin(origin);
     response.clearCookie(accessCookie, this.getCookieOptions(accessCookie));
     response.clearCookie(refreshCookie, this.getCookieOptions(refreshCookie));
-  }
-
-  private verifyOrigin(origin: string | undefined) {
-    if (origin !== this.webOrigin.origin)
-      throw new ForbiddenException({ code: 'FORBIDDEN' });
   }
 
   private getCookieOptions(name: keyof typeof sessionCookiePaths) {
@@ -149,7 +140,7 @@ export class LoginController {
       path: sessionCookiePaths[name],
       httpOnly: true,
       sameSite: 'lax',
-      secure: this.webOrigin.protocol === 'https:',
+      secure: this.access.webOrigin.protocol === 'https:',
     } as const;
   }
 
@@ -171,10 +162,7 @@ export class LoginController {
     standardSchema: z.object({ id: z.int().positive(), email: z.email() }),
   })
   @ApiUnauthorizedResponse({ standardSchema: unauthorizedSchema })
-  async getCurrentAthlete(@Headers('cookie') cookies: string | undefined) {
-    const token = parseCookie(cookies ?? '')[accessCookie];
-    const identity = token && (await this.session.readAccess(token));
-    if (!identity) throw new UnauthorizedException({ code: 'UNAUTHORIZED' });
-    return identity;
+  getCurrentAthlete(@Headers('cookie') cookies: string | undefined) {
+    return this.access.requireAthlete(cookies);
   }
 }
