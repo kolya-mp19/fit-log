@@ -1,1 +1,2 @@
-export { CalendarPage as default } from './CalendarPage';
+export { CalendarLoading } from './CalendarLoading';
+export const loadCalendarPage = () => import('./CalendarPage');

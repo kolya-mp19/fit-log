@@ -3,16 +3,19 @@ import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import { Button, Calendar } from '../../shared/ui-kit';
 import { getCurrentAthlete } from './api/get-current-athlete';
+import { CalendarLoading } from './CalendarLoading';
 import styles from './CalendarPage.module.css';
 
 type PageState =
-  { status: 'loading' | 'error' } | { status: 'ready'; email: string };
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; email: string };
 const monthFormat = new Intl.DateTimeFormat('ru', {
   month: 'long',
   year: 'numeric',
 });
 
-export function CalendarPage() {
+export default function CalendarPage() {
   const [state, setState] = useState<PageState>({ status: 'loading' });
   useEffect(() => {
     const controller = new AbortController();
@@ -30,20 +33,15 @@ export function CalendarPage() {
     return () => controller.abort();
   }, []);
 
-  if (state.status !== 'ready')
+  if (state.status === 'loading') return <CalendarLoading />;
+  if (state.status === 'error')
     return (
       <main className={styles.page}>
-        {state.status === 'loading' ? (
-          <p role="status">Проверяем вход…</p>
-        ) : (
-          <>
-            <p role="alert">
-              Не удалось открыть календарь. Проверьте соединение и повторите
-              попытку.
-            </p>
-            <Button href="/calendar">Повторить</Button>
-          </>
-        )}
+        <p role="alert">
+          Не удалось открыть календарь. Проверьте соединение и повторите
+          попытку.
+        </p>
+        <Button href="/calendar">Повторить</Button>
       </main>
     );
 

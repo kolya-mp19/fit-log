@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { AccountPage } from '../pages/account';
+import { CalendarLoading, loadCalendarPage } from '../pages/calendar';
 
-const CalendarPage = lazy(() => import('../pages/calendar'));
+const CalendarPage = lazy(loadCalendarPage);
 
 const HealthPage = lazy(async () => {
   await import('../index.css');
@@ -23,7 +24,7 @@ export function AppRoutes({
       return <AccountPage screen="login" />;
     case '/calendar':
       return (
-        <Suspense fallback={<p role="status">Открываем календарь…</p>}>
+        <Suspense fallback={<CalendarLoading />}>
           <CalendarPage />
         </Suspense>
       );
