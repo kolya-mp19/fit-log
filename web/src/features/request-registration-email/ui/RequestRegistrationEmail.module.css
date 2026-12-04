@@ -1,0 +1,33 @@
+.lead,
+.help {
+  color: var(--steel);
+}
+
+.actions {
+  display: grid;
+  gap: 18px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field label,
+.error {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.error {
+  color: var(--alert);
+}
+
+.help {
+  font-size: 14px;
+}
+
+.alternative {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}

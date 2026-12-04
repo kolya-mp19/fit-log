@@ -1,0 +1,51 @@
+:root {
+  --chalk: #eceff1;
+  --sheet: #fff;
+  --ink: #1a1e25;
+  --steel: #5b6470;
+  --rule: #d2d8de;
+  --signal: #ffc62e;
+  --signal-tint: #fff3cc;
+  --alert: #c2302b;
+  --hero-bg: #1a1e25;
+  --hero-fg: #eceff1;
+  --hero-dim: #8b95a3;
+  --body-font: 'Sofia Sans', 'Segoe UI', system-ui, sans-serif;
+  --display-font: 'Sofia Sans Extra Condensed', 'Arial Narrow', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --chalk: #15181d;
+    --sheet: #1f232a;
+    --ink: #e8ebee;
+    --steel: #9aa3ae;
+    --rule: #343a44;
+    --signal-tint: #3a3214;
+    --alert: #ff7a6e;
+    --hero-bg: #22272f;
+    --hero-fg: #e8ebee;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--chalk);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--body-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+body :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+h1 {
+  margin: 0;
+  font: 800 34px/1.05 var(--display-font);
+}
+
+p {
+  margin: 0;
+}

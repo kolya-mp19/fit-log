@@ -1,6 +1,6 @@
 # Локальное окружение Fit Log
 
-## Запуск текущего каркаса с чистого клона
+## Запуск с чистого клона
 
 Команды выполняются в PowerShell из корня репозитория. Текущий каркас проверен с Node.js 24 и pnpm 11. Установи зависимости по lock-файлам обоих пакетов.
 
@@ -12,18 +12,20 @@ pnpm --dir web install --frozen-lockfile
 Сгенерируй Prisma Client перед сборкой, тестами или экспортом OpenAPI. Повторяй команду после изменений в `api/prisma/schema.prisma`.
 
 ```powershell
-pnpm --dir api exec prisma generate
+pnpm --dir api exec prisma generate --config prisma7.config.ts
 ```
 
-Для локального запуска нужен Docker с Compose. В новом клоне создай `api/.env` из примера. Если файл уже есть, добавь в него `DATABASE_URL` вручную. Подними PostgreSQL и примени миграции из репозитория.
+Для локального запуска нужен Docker с Compose. В новом клоне создай `api/.env` из примера. Если файл уже есть, сверь его с `api/.env.example`. Подними PostgreSQL и Mailpit и примени миграции из репозитория.
 
 ```powershell
 if (!(Test-Path api/.env)) { Copy-Item api/.env.example api/.env }
-docker compose up -d --wait postgres
-pnpm --dir api exec prisma migrate deploy
+docker compose up -d --wait postgres mailpit
+pnpm --dir api exec prisma migrate deploy --config prisma7.config.ts
 ```
 
-PostgreSQL доступен на `127.0.0.1:55432`. Для параллельного запуска в другом worktree задай свободный порт через `$env:FIT_LOG_POSTGRES_PORT` перед запуском Compose и укажи его в `DATABASE_URL` этого worktree. Для собственной базы нужен PostgreSQL 17 или новее с кодировкой UTF8. Для подключения укажи его URL и пропусти запуск Compose. После изменения моделей создай миграцию в локальной базе командой `pnpm --dir api exec prisma migrate dev --name <имя>`.
+PostgreSQL доступен на `127.0.0.1:55432`. Для параллельного запуска в другом worktree задай свободный порт через `$env:FIT_LOG_POSTGRES_PORT` перед запуском Compose и укажи его в `DATABASE_URL` этого worktree. Для собственной базы нужен PostgreSQL 17 или новее с кодировкой UTF8. Укажи её URL и подними в Compose только Mailpit. После изменения моделей создай миграцию в локальной базе командой `pnpm --dir api exec prisma migrate dev --config prisma7.config.ts --name <имя>`.
+
+API отправляет письма через `SMTP_URL` (локально `smtp://127.0.0.1:1025`). Адрес приложения в ссылках берётся из `WEB_ORIGIN`, по умолчанию `http://localhost:3000`. Если меняешь порт интерфейса Mailpit через `MAILPIT_WEB_PORT`, задай соответствующий `VITE_MAILPIT_URL` перед сборкой React или запуском Vite.
 
 Собери React и запусти Nest. Nest CLI загрузит `api/.env`. При старте Nest проверяет соединение с базой.
 
@@ -32,7 +34,7 @@ pnpm --dir web run build
 pnpm --dir api run start:dev
 ```
 
-Сборку React можно открыть на [localhost:3000][app], а ответ `Hello World!` — на [localhost:3000/api][api]. Кнопка «Проверить API» запрашивает `GET /api/health` и показывает состояние соединения. Сервер останавливается по `Ctrl+C` в терминале запуска. Затем `docker compose stop postgres` остановит базу с сохранением данных.
+Открой [форму регистрации][app], введи email и нажми «Получить ссылку». Письмо появится в [Mailpit][mailpit]. С [экрана проверки API][health] можно вызвать `GET /api/health`. Сервер останавливается по `Ctrl+C` в терминале запуска. Затем `docker compose stop postgres mailpit` остановит локальные сервисы с сохранением данных PostgreSQL.
 
 ## Разработка React через Vite
 
@@ -70,7 +72,7 @@ pnpm --dir web run api:generate
 pnpm --dir web run api:check
 ```
 
-Перед запуском этих команд установи зависимости обоих пакетов и сгенерируй Prisma Client командой `pnpm --dir api exec prisma generate`. Экспорт использует Nest в режиме предварительного просмотра. Он пишет промежуточный OpenAPI JSON в `api/node_modules/.cache/openapi/openapi.json` и работает без запущенного Nest, PostgreSQL и Mailpit. Команда `api:check` завершится с ошибкой, если сохранённые типы устарели. Такой же командой можно проверять контракт в CI.
+Перед запуском этих команд установи зависимости обоих пакетов и сгенерируй Prisma Client командой `pnpm --dir api exec prisma generate --config prisma7.config.ts`. Экспорт использует Nest в режиме предварительного просмотра. Он пишет промежуточный OpenAPI JSON в `api/node_modules/.cache/openapi/openapi.json` и работает без запущенного Nest, PostgreSQL и Mailpit. Команда `api:check` завершится с ошибкой, если сохранённые типы устарели. Такой же командой можно проверять контракт в CI.
 
 Пакет `web/openapi` устанавливается вместе с зависимостями `web/` и использует TypeScript 5 для генерации. Приложение React собирается своим компилятором TypeScript 7.
 
@@ -91,7 +93,7 @@ pnpm --dir api run test:e2e
 
 ## Целевой порядок запуска первого сценария
 
-Этот порядок применяется после реализации регистрации и добавления Mailpit в Compose.
+Полный сценарий включает установку пароля и вход в календарь.
 
 1. Установить зависимости обоих пакетов по lock-файлам.
 2. Создать `api/.env` по `api/.env.example`. Настроить адрес PostgreSQL, SMTP Mailpit, публичный адрес React и секрет подписи JWT. Локальные значения хранятся в `api/.env`.
@@ -102,6 +104,7 @@ pnpm --dir api run test:e2e
 
 Для остановки локального окружения сначала завершить Nest через `Ctrl+C`, затем остановить сервисы Compose. Данные PostgreSQL сохраняются в томе между запусками.
 
-[api]: http://localhost:3000/api
+[health]: http://localhost:3000/health
+[mailpit]: http://localhost:8025/
 [app]: http://localhost:3000/
 [vite]: http://localhost:5173/

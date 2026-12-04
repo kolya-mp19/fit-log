@@ -13,9 +13,9 @@ pnpm --dir api run start:dev
 
 Nest раздаёт сборку React из `web/dist` и отвечает на запросы к API.
 
-- [http://localhost:3000/][local-web] открывает интерфейс React.
+- [Регистрация][local-web] принимает email и позволяет повторно запросить письмо. Письма появляются в [локальном почтовом ящике Mailpit][mailpit].
 - [http://localhost:3000/api][local-api] возвращает `Hello World!`.
-- Кнопка «Проверить API» вызывает `GET /api/health` и показывает результат.
+- На [странице проверки API][health] кнопка «Проверить API» вызывает `GET /api/health` и показывает результат.
 
 Для разработки с автоматическим обновлением React запусти `pnpm --dir web run dev` в отдельном терминале. Vite перенаправит запросы `/api` в Nest. Как обновлять и проверять типы для фронтенда, описано в [инструкции по локальному запуску][local-development].
 
@@ -28,6 +28,8 @@ Nest раздаёт сборку React из `web/dist` и отвечает на 
 - [Неизменяемый прототип интерфейса][prototype]
 
 [local-web]: http://localhost:3000/
+[mailpit]: http://localhost:8025/
+[health]: http://localhost:3000/health
 [local-api]: http://localhost:3000/api
 [local-development]: docs/architecture/local-development.md
 [requirements]: docs/requirements/README.md

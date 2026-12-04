@@ -1,13 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import './index.css';
-import App from './App.tsx';
+import { AppRoutes } from './app/AppRoutes';
 import { UiProvider } from './shared/ui-kit';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <UiProvider>
-      <App />
+      <AppRoutes pathname={window.location.pathname} />
     </UiProvider>
   </StrictMode>,
 );
