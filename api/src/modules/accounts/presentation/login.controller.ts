@@ -28,14 +28,19 @@ import { parseCookie } from 'cookie';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { validationErrorSchema, badRequestSchema } from '../../../app-http.js';
-import { AthleteSession } from '../application/ports/athlete-session.js';
+import {
+  AthleteSession,
+  type AthleteTokens,
+} from '../application/ports/athlete-session.js';
 import { LogIn } from '../application/use-cases/log-in.js';
+import { RefreshSession } from '../application/use-cases/refresh-session.js';
 import { loginSchema } from '../validation/login.schema.js';
 
 export const webOriginToken = Symbol('webOrigin');
 export const accessCookie = 'fit_log_access';
-const refreshCookie = 'fit_log_refresh';
+export const refreshCookie = 'fit_log_refresh';
 const unauthorizedSchema = z.object({ code: z.literal('UNAUTHORIZED') });
+const forbiddenSchema = z.object({ code: z.literal('FORBIDDEN') });
 
 @ApiInternalServerErrorResponse({
   standardSchema: z.object({ code: z.literal('INTERNAL_SERVER_ERROR') }),
@@ -44,6 +49,7 @@ const unauthorizedSchema = z.object({ code: z.literal('UNAUTHORIZED') });
 export class LoginController {
   constructor(
     private readonly login: LogIn,
+    private readonly refresh: RefreshSession,
     private readonly session: AthleteSession,
     @Inject(webOriginToken) private readonly webOrigin: URL,
   ) {}
@@ -65,9 +71,7 @@ export class LoginController {
       badRequestSchema,
     ]),
   })
-  @ApiForbiddenResponse({
-    standardSchema: z.object({ code: z.literal('FORBIDDEN') }),
-  })
+  @ApiForbiddenResponse({ standardSchema: forbiddenSchema })
   @ApiUnauthorizedResponse({ standardSchema: unauthorizedSchema })
   @ApiTooManyRequestsResponse({
     standardSchema: z.object({ code: z.literal('ACCOUNT_LOCKED') }),
@@ -77,8 +81,7 @@ export class LoginController {
     @Headers('origin') origin: string | undefined,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    if (origin !== this.webOrigin.origin)
-      throw new ForbiddenException({ code: 'FORBIDDEN' });
+    this.verifyOrigin(origin);
     const tokens = await this.login.execute(body.email, body.password);
     if (tokens === 'invalid')
       throw new UnauthorizedException({ code: 'UNAUTHORIZED' });
@@ -87,6 +90,40 @@ export class LoginController {
         { code: 'ACCOUNT_LOCKED' },
         HttpStatus.TOO_MANY_REQUESTS,
       );
+    this.setSessionCookies(response, tokens);
+  }
+
+  @Post('refresh')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Header('Cache-Control', 'no-store')
+  @ApiCookieAuth(refreshCookie)
+  @ApiOperation({
+    description:
+      'Продлевает вход по refresh-cookie до исходного срока. Требует Origin веб-интерфейса.',
+  })
+  @ApiNoContentResponse({
+    description: 'Установлена новая пара HttpOnly cookies.',
+  })
+  @ApiUnauthorizedResponse({ standardSchema: unauthorizedSchema })
+  @ApiForbiddenResponse({ standardSchema: forbiddenSchema })
+  async refreshSession(
+    @Headers('origin') origin: string | undefined,
+    @Headers('cookie') cookies: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    this.verifyOrigin(origin);
+    const token = parseCookie(cookies ?? '')[refreshCookie];
+    const tokens = token && (await this.refresh.execute(token));
+    if (!tokens) throw new UnauthorizedException({ code: 'UNAUTHORIZED' });
+    this.setSessionCookies(response, tokens);
+  }
+
+  private verifyOrigin(origin: string | undefined) {
+    if (origin !== this.webOrigin.origin)
+      throw new ForbiddenException({ code: 'FORBIDDEN' });
+  }
+
+  private setSessionCookies(response: Response, tokens: AthleteTokens) {
     const options = {
       httpOnly: true,
       sameSite: 'lax',

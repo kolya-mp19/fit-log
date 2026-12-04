@@ -9,8 +9,16 @@ export interface AthleteIdentity {
   email: string;
 }
 
-export interface LoginCredentials extends AthleteIdentity {
+export interface SessionAthlete extends AthleteIdentity {
+  passwordVersion: number;
+}
+
+export interface LoginCredentials extends SessionAthlete {
   passwordHash: string;
+}
+
+export interface SessionAccountRepository {
+  findPasswordVersion(accountId: number): Promise<number | null>;
 }
 
 export interface LoginRepository {

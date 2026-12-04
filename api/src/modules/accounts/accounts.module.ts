@@ -14,6 +14,7 @@ import { ConfirmRegistration } from './application/use-cases/confirm-registratio
 import { PrismaRegistrationRepository } from './infrastructure/persistence/prisma-registration.repository.js';
 import { RegistrationController } from './presentation/registration.controller.js';
 import { LogIn } from './application/use-cases/log-in.js';
+import { RefreshSession } from './application/use-cases/refresh-session.js';
 import { AthleteSession } from './application/ports/athlete-session.js';
 import { JwtAthleteSession } from './infrastructure/adapters/jwt-athlete-session.js';
 import { PrismaLoginRepository } from './infrastructure/persistence/prisma-login.repository.js';
@@ -35,13 +36,29 @@ import {
       useFactory: () => new JwtAthleteSession(process.env.JWT_SECRET),
     },
     {
+      provide: PrismaLoginRepository,
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) => new PrismaLoginRepository(prisma),
+    },
+    {
+      provide: RefreshSession,
+      inject: [PrismaLoginRepository, AthleteSession],
+      useFactory: (
+        repository: PrismaLoginRepository,
+        session: AthleteSession,
+      ) => new RefreshSession(repository, session, () => new Date()),
+    },
+    {
       provide: LogIn,
-      inject: [PrismaService, AthleteSession],
-      useFactory: async (prisma: PrismaService, session: AthleteSession) => {
+      inject: [PrismaLoginRepository, AthleteSession],
+      useFactory: async (
+        repository: PrismaLoginRepository,
+        session: AthleteSession,
+      ) => {
         // Unknown and unconfirmed addresses incur the same verification cost.
         const dummyHash = await hashPassword(randomBytes(32));
         return new LogIn(
-          new PrismaLoginRepository(prisma),
+          repository,
           (hash, password) => verify(hash ?? dummyHash, password),
           () => new Date(),
           session,

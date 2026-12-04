@@ -4,6 +4,7 @@ import type {
   AthleteTokens,
 } from '../ports/athlete-session.js';
 import { assessLoginAttempt } from '../../domain/login-attempt.js';
+import { calculateSessionLifetime } from '../../domain/session-lifetime.js';
 
 export class LogIn {
   constructor(
@@ -31,6 +32,10 @@ export class LogIn {
       (current) => assessLoginAttempt(current, matches, this.now()),
     );
     if (outcome !== 'accepted') return outcome;
-    return this.session.issue({ id: credentials.id, email: credentials.email });
+    const { id, email: confirmedEmail, passwordVersion } = credentials;
+    return this.session.issue(
+      { id, email: confirmedEmail, passwordVersion },
+      calculateSessionLifetime(this.now()),
+    );
   }
 }

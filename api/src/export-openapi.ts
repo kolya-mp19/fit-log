@@ -3,7 +3,10 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { configureHttpApp } from './app-http.js';
 import { AppModule } from './app.module.js';
-import { accessCookie } from './modules/accounts/presentation/login.controller.js';
+import {
+  accessCookie,
+  refreshCookie,
+} from './modules/accounts/presentation/login.controller.js';
 
 const app = await NestFactory.create(AppModule, {
   preview: true,
@@ -16,6 +19,7 @@ try {
   const config = new DocumentBuilder()
     .setTitle('Fit Log API')
     .addCookieAuth(accessCookie)
+    .addCookieAuth(refreshCookie, undefined, refreshCookie)
     .build();
   const document = SwaggerModule.createDocument(app, config);
   await writeFile(
