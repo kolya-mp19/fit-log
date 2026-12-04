@@ -194,7 +194,10 @@ function WorkoutMonth({
               athleteId={athleteId}
               key={openDate}
               date={openDate}
-              onCreated={updateCalendar}
+              onCreated={(created) => {
+                updateCalendar(created);
+                showSuccess('Тренировка создана.');
+              }}
               onReload={onReload}
             />
           )}

@@ -7,7 +7,14 @@ import './styles/base.css';
 function ToastProvider({ children }: { children: ReactNode }) {
   const [messages, holder] = message.useMessage({ duration: 5, maxCount: 1 });
   return (
-    <ToastContext.Provider value={messages}>
+    <ToastContext.Provider
+      value={{
+        error: messages.error,
+        success: (content) => {
+          void messages.success({ content, duration: 3, pauseOnHover: false });
+        },
+      }}
+    >
       {holder}
       {children}
     </ToastContext.Provider>
