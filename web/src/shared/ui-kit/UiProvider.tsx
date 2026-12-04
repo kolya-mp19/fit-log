@@ -1,7 +1,18 @@
-import { ConfigProvider } from 'antd';
+import { ConfigProvider, message } from 'antd';
 import ruRU from 'antd/locale/ru_RU';
 import type { ReactNode } from 'react';
+import { ErrorToastContext } from './use-error-toast';
 import './styles/base.css';
+
+function ErrorToastProvider({ children }: { children: ReactNode }) {
+  const [messages, holder] = message.useMessage({ duration: 5, maxCount: 1 });
+  return (
+    <ErrorToastContext.Provider value={messages.error}>
+      {holder}
+      {children}
+    </ErrorToastContext.Provider>
+  );
+}
 
 export function UiProvider({ children }: { children: ReactNode }) {
   return (
@@ -24,6 +35,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
           controlHeight: 44,
         },
         components: {
+          Message: { contentBg: 'var(--sheet)' },
           Button: {
             primaryColor: '#1a1e25',
             primaryShadow: 'none',
@@ -40,7 +52,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
         },
       }}
     >
-      {children}
+      <ErrorToastProvider>{children}</ErrorToastProvider>
     </ConfigProvider>
   );
 }

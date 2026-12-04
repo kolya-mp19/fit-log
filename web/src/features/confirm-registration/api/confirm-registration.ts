@@ -12,5 +12,5 @@ export async function confirmRegistration(token: string, password: string) {
     if (error.fieldErrors.some(({ path }) => path[0] === 'password'))
       return 'invalid-password';
   }
-  return 'server-error';
+  throw new Error('Failed to confirm registration');
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import { LogOutButton } from '../../features/log-out';
-import { Button, Calendar } from '../../shared/ui-kit';
+import { Button, Calendar, useErrorToast } from '../../shared/ui-kit';
 import { getCurrentAthlete } from './api/get-current-athlete';
 import { CalendarLoading } from './CalendarLoading';
 import styles from './CalendarPage.module.css';
@@ -18,6 +18,7 @@ const monthFormat = new Intl.DateTimeFormat('ru', {
 
 export default function CalendarPage() {
   const [state, setState] = useState<PageState>({ status: 'loading' });
+  const showError = useErrorToast();
   useEffect(() => {
     const controller = new AbortController();
     async function checkSession() {
@@ -27,7 +28,11 @@ export default function CalendarPage() {
         if (!athlete) window.location.replace('/login');
         else setState({ status: 'ready', email: athlete.email });
       } catch {
-        if (!controller.signal.aborted) setState({ status: 'error' });
+        if (controller.signal.aborted) return;
+        setState({ status: 'error' });
+        showError(
+          'Не удалось открыть календарь. Проверьте соединение и повторите попытку.',
+        );
       }
     }
     void checkSession();
@@ -42,17 +47,13 @@ export default function CalendarPage() {
       controller.abort();
       window.removeEventListener('pageshow', recheckRestoredPage);
     };
-  }, []);
+  }, [showError]);
 
   if (state.status === 'loading') return <CalendarLoading />;
   if (state.status === 'error')
     return (
       <main className={styles.page}>
-        <p role="alert">
-          Не удалось открыть календарь. Проверьте соединение и повторите
-          попытку.
-        </p>
-        <Button href="/calendar">Повторить</Button>
+        <Button href="/calendar">Загрузить календарь ещё раз</Button>
       </main>
     );
 

@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Button, Input } from '../../../shared/ui-kit';
+import { Button, Input, useErrorToast } from '../../../shared/ui-kit';
 import { confirmRegistration } from '../api/confirm-registration';
 import styles from './ConfirmRegistration.module.css';
 
 type SubmissionState =
-  | Awaited<ReturnType<typeof confirmRegistration>>
-  | 'idle'
-  | 'pending'
-  | 'network-error';
+  Awaited<ReturnType<typeof confirmRegistration>> | 'idle' | 'pending';
 
 export function ConfirmRegistration({ token }: { token: string | null }) {
   const [state, setState] = useState<SubmissionState>(
@@ -17,6 +14,7 @@ export function ConfirmRegistration({ token }: { token: string | null }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const invalidPassword = state === 'invalid-password';
   const pending = state === 'pending';
+  const showError = useErrorToast();
 
   useEffect(() => {
     if (state === 'confirmed' || state === 'invalid-link')
@@ -37,7 +35,8 @@ export function ConfirmRegistration({ token }: { token: string | null }) {
     try {
       setState(await confirmRegistration(token, password));
     } catch {
-      setState('network-error');
+      setState('idle');
+      showError('Не удалось сохранить пароль. Повторите попытку.');
     }
   }
 
@@ -116,16 +115,6 @@ export function ConfirmRegistration({ token }: { token: string | null }) {
             </p>
           )}
         </div>
-        {state === 'server-error' && (
-          <p className={styles.error} role="alert">
-            Не удалось сохранить пароль. Повторите попытку.
-          </p>
-        )}
-        {state === 'network-error' && (
-          <p className={styles.error} role="alert">
-            Нет связи с сервером. Проверьте соединение и повторите попытку.
-          </p>
-        )}
         <Button
           type="primary"
           htmlType="submit"

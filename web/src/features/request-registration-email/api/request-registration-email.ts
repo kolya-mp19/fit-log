@@ -13,5 +13,5 @@ export async function requestRegistrationEmail(
   });
   if (response.status === 204) return 'accepted';
   if (error?.code === 'VALIDATION_ERROR') return 'invalid-email';
-  return 'server-error';
+  throw new Error('Failed to request registration email');
 }

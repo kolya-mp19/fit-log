@@ -1,15 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Button, Input } from '../../../shared/ui-kit';
+import { Button, Input, useErrorToast } from '../../../shared/ui-kit';
 import { requestRegistrationEmail } from '../api/request-registration-email';
 import styles from './RequestRegistrationEmail.module.css';
 
-type RequestState =
-  | 'idle'
-  | 'pending'
-  | 'invalid-email'
-  | 'server-error'
-  | 'network-error'
-  | 'accepted';
+type RequestState = 'idle' | 'pending' | 'invalid-email' | 'accepted';
 
 export function RequestRegistrationEmail() {
   const [email, setEmail] = useState('');
@@ -18,6 +12,7 @@ export function RequestRegistrationEmail() {
   const heading = useRef<HTMLHeadingElement>(null);
   const pending = requestState === 'pending';
   const invalidEmail = requestState === 'invalid-email';
+  const showError = useErrorToast();
 
   useEffect(() => {
     if (showInbox) heading.current?.focus();
@@ -31,15 +26,16 @@ export function RequestRegistrationEmail() {
         email.trim(),
         showInbox ? 'resend' : 'register',
       );
-      if (result !== 'accepted') {
-        if (result === 'invalid-email') setShowInbox(false);
+      if (result === 'invalid-email') {
+        setShowInbox(false);
         setRequestState(result);
         return;
       }
       setRequestState(showInbox ? 'accepted' : 'idle');
       setShowInbox(true);
     } catch {
-      setRequestState('network-error');
+      setRequestState('idle');
+      showError('Не удалось запросить письмо. Повторите попытку.');
     }
   }
 
@@ -47,15 +43,6 @@ export function RequestRegistrationEmail() {
     event.preventDefault();
     void sendEmail();
   }
-
-  const requestError = (requestState === 'server-error' ||
-    requestState === 'network-error') && (
-    <p className={styles.error} role="alert">
-      {requestState === 'network-error'
-        ? 'Нет связи с сервером. Проверьте соединение и повторите попытку.'
-        : 'Не удалось запросить письмо. Повторите попытку.'}
-    </p>
-  );
 
   if (showInbox) {
     return (
@@ -95,7 +82,6 @@ export function RequestRegistrationEmail() {
               Повторный запрос принят.
             </p>
           )}
-          {requestError}
         </div>
         <div className={styles.alternative}>
           <Button
@@ -156,7 +142,6 @@ export function RequestRegistrationEmail() {
             </p>
           )}
         </div>
-        {requestError}
         <Button
           type="primary"
           htmlType="submit"
