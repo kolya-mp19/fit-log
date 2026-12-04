@@ -42,6 +42,13 @@ export function UiProvider({ children }: { children: ReactNode }) {
           controlHeight: 44,
         },
         components: {
+          Select: {
+            colorBgElevated: 'var(--sheet)',
+            optionSelectedColor: 'var(--ink)',
+            optionSelectedBg: 'var(--signal-tint)',
+            optionActiveBg: 'var(--chalk)',
+            optionHeight: 44,
+          },
           Modal: {
             contentBg: 'var(--sheet)',
             headerBg: 'var(--sheet)',

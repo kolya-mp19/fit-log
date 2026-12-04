@@ -1,8 +1,10 @@
 import { lazy, Suspense } from 'react';
 import { AccountPage } from '../pages/account';
+import { loadAdminPage } from '../pages/admin';
 import { CalendarLoading, loadCalendarPage } from '../pages/calendar';
 
 const CalendarPage = lazy(loadCalendarPage);
+const AdminPage = lazy(loadAdminPage);
 
 const HealthPage = lazy(async () => {
   await import('../index.css');
@@ -22,6 +24,12 @@ export function AppRoutes({
       return <AccountPage screen="register" />;
     case '/login':
       return <AccountPage screen="login" />;
+    case '/admin':
+      return (
+        <Suspense fallback={<p role="status">Загружаем справочник…</p>}>
+          <AdminPage />
+        </Suspense>
+      );
     case '/forgot-password':
       return <AccountPage screen="forgot-password" />;
     case '/calendar':

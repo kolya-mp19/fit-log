@@ -6,8 +6,8 @@ import {
 } from '@nestjs/common';
 import { parseCookie } from 'cookie';
 import { AthleteSession } from '../modules/accounts/application/ports/athlete-session.js';
+import { verifyWebOrigin, webOriginToken } from './web-origin.js';
 
-export const webOriginToken = Symbol('webOrigin');
 export const accessCookie = 'fit_log_access';
 
 @Injectable()
@@ -32,7 +32,6 @@ export class AthleteHttpAccess {
   }
 
   verifyOrigin(origin: string | undefined) {
-    if (origin !== this.webOrigin.origin)
-      throw new ForbiddenException({ code: 'FORBIDDEN' });
+    verifyWebOrigin(this.webOrigin, origin);
   }
 }

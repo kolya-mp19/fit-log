@@ -19,10 +19,8 @@ import { AthleteSession } from './application/ports/athlete-session.js';
 import { JwtAthleteSession } from './infrastructure/adapters/jwt-athlete-session.js';
 import { PrismaLoginRepository } from './infrastructure/persistence/prisma-login.repository.js';
 import { LoginController } from './presentation/login.controller.js';
-import {
-  AthleteHttpAccess,
-  webOriginToken,
-} from '../../http/athlete-http-access.js';
+import { AthleteHttpAccess } from '../../http/athlete-http-access.js';
+import { webOriginToken } from '../../http/web-origin.js';
 
 @Module({
   imports: [DatabaseModule, MailModule],
