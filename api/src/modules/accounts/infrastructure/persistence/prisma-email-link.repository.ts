@@ -1,5 +1,10 @@
+import { PrismaPasswordTransaction } from './prisma-password-transaction.js';
 import { lockAccount } from './lock-account.js';
-import type { RegistrationConfirmationRepository } from '../../application/ports/registration-confirmation.js';
+import type {
+  PasswordByLinkRepository,
+  PasswordLinkPurpose,
+  PasswordTransaction,
+} from '../../application/ports/password-by-link.js';
 import type { PrismaService } from '../../../database/prisma.service.js';
 import type {
   AccountEmailAction,
@@ -8,15 +13,18 @@ import type {
 } from '../../application/ports/account-email.js';
 
 export class PrismaEmailLinkRepository
-  implements EmailLinkRepository, RegistrationConfirmationRepository
+  implements EmailLinkRepository, PasswordByLinkRepository
 {
   constructor(private readonly prisma: PrismaService) {}
 
-  async hasActiveRegistrationLink(tokenHash: string): Promise<boolean> {
+  async hasActiveLink(
+    tokenHash: string,
+    purpose: PasswordLinkPurpose,
+  ): Promise<boolean> {
     const activeLink = await this.prisma.emailLink.findFirst({
       where: {
         tokenHash,
-        purpose: 'REGISTRATION',
+        purpose,
         usedAt: null,
         expiresAt: { gt: new Date() },
       },
@@ -25,41 +33,12 @@ export class PrismaEmailLinkRepository
     return activeLink !== null;
   }
 
-  async confirmWithActiveLink(
-    tokenHash: string,
-    passwordHash: string,
-  ): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
-      const link = await tx.emailLink.findUnique({
-        where: { tokenHash, purpose: 'REGISTRATION' },
-        select: { accountId: true },
-      });
-      if (!link) return false;
-      const account = await lockAccount(tx, {
-        id: link.accountId,
-        emailConfirmedAt: null,
-      });
-      if (!account) return false;
-
-      // The link may have expired or been replaced while waiting for the account.
-      const confirmedAt = new Date();
-      const usedLinks = await tx.emailLink.updateMany({
-        where: {
-          accountId: account.id,
-          purpose: 'REGISTRATION',
-          tokenHash,
-          usedAt: null,
-          expiresAt: { gt: confirmedAt },
-        },
-        data: { usedAt: confirmedAt },
-      });
-      if (usedLinks.count === 0) return false;
-      await tx.account.update({
-        where: { id: account.id },
-        data: { passwordHash, emailConfirmedAt: confirmedAt },
-      });
-      return true;
-    });
+  withPasswordTransaction<T>(
+    work: (accounts: PasswordTransaction) => Promise<T>,
+  ): Promise<T> {
+    return this.prisma.$transaction((tx) =>
+      work(new PrismaPasswordTransaction(tx)),
+    );
   }
 
   async issueEmailLink(

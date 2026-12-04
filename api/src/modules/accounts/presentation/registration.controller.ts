@@ -14,8 +14,8 @@ import {
 import { z } from 'zod';
 import { validationErrorSchema, badRequestSchema } from '../../../app-http.js';
 import { RequestAccountEmail } from '../application/use-cases/request-account-email.js';
-import { ConfirmRegistration } from '../application/use-cases/confirm-registration.js';
-import { confirmRegistrationSchema } from '../validation/confirm-registration.schema.js';
+import { SetPasswordByLink } from '../application/use-cases/set-password-by-link.js';
+import { setPasswordByLinkSchema } from '../validation/set-password-by-link.schema.js';
 import { accountEmailSchema } from '../validation/account-email.schema.js';
 
 @ApiNoContentResponse({ description: 'Запрос письма регистрации принят' })
@@ -34,7 +34,7 @@ import { accountEmailSchema } from '../validation/account-email.schema.js';
 export class RegistrationController {
   constructor(
     private readonly requestAccountEmail: RequestAccountEmail,
-    private readonly confirmRegistration: ConfirmRegistration,
+    private readonly setPasswordByLink: SetPasswordByLink,
   ) {}
 
   @Post('confirm-email')
@@ -49,15 +49,40 @@ export class RegistrationController {
     ]),
   })
   async confirmEmail(
-    @Body({ schema: confirmRegistrationSchema })
-    body: z.infer<typeof confirmRegistrationSchema>,
+    @Body({ schema: setPasswordByLinkSchema })
+    body: z.infer<typeof setPasswordByLinkSchema>,
   ): Promise<void> {
-    const confirmed = await this.confirmRegistration.execute(
+    const confirmed = await this.setPasswordByLink.execute(
       body.token,
       body.password,
+      'REGISTRATION',
     );
     if (!confirmed)
       throw new BadRequestException({ code: 'INVALID_CONFIRMATION_LINK' });
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'Новый пароль сохранён' })
+  @ApiBadRequestResponse({
+    description:
+      'Некорректный запрос или недействительная ссылка восстановления',
+    standardSchema: z.discriminatedUnion('code', [
+      validationErrorSchema,
+      badRequestSchema,
+      z.object({ code: z.literal('INVALID_RESET_LINK') }),
+    ]),
+  })
+  async resetPassword(
+    @Body({ schema: setPasswordByLinkSchema })
+    body: z.infer<typeof setPasswordByLinkSchema>,
+  ): Promise<void> {
+    const saved = await this.setPasswordByLink.execute(
+      body.token,
+      body.password,
+      'PASSWORD_RESET',
+    );
+    if (!saved) throw new BadRequestException({ code: 'INVALID_RESET_LINK' });
   }
 
   @Post('register')

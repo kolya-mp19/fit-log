@@ -37,6 +37,13 @@ export function AppRoutes({
           token={new URLSearchParams(search).get('token')}
         />
       );
+    case '/reset-password':
+      return (
+        <AccountPage
+          screen="reset-password"
+          token={new URLSearchParams(search).get('token')}
+        />
+      );
     case '/health':
       return (
         <Suspense>

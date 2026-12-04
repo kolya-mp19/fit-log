@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { confirmRegistrationSchema } from './confirm-registration.schema.js';
+import { setPasswordByLinkSchema } from './set-password-by-link.schema.js';
 
-describe('registration confirmation input', () => {
+describe('set password by link input', () => {
   const token = 'token-from-email';
 
   it('reports the length violation only once for a short password', () => {
-    const result = confirmRegistrationSchema.safeParse({
+    const result = setPasswordByLinkSchema.safeParse({
       token,
       password: '12345',
     });
@@ -18,7 +18,7 @@ describe('registration confirmation input', () => {
     'rejects a missing or short password (%s)',
     (password) => {
       expect(
-        confirmRegistrationSchema.safeParse({ token, password }).success,
+        setPasswordByLinkSchema.safeParse({ token, password }).success,
       ).toBe(false);
     },
   );
@@ -26,7 +26,7 @@ describe('registration confirmation input', () => {
   it.each(['123456', '  abc ', '🏋🏋🏋🏋🏋🏋'])(
     'accepts six characters and preserves the exact password',
     (password) => {
-      expect(confirmRegistrationSchema.parse({ token, password })).toEqual({
+      expect(setPasswordByLinkSchema.parse({ token, password })).toEqual({
         token,
         password,
       });
@@ -35,7 +35,7 @@ describe('registration confirmation input', () => {
 
   it.each(['', null, undefined])('requires a link token', (missingToken) => {
     expect(
-      confirmRegistrationSchema.safeParse({
+      setPasswordByLinkSchema.safeParse({
         token: missingToken,
         password: '123456',
       }).success,

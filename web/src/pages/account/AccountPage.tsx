@@ -1,11 +1,11 @@
-import { ConfirmRegistration } from '../../features/confirm-registration';
+import { SetPasswordByLink } from '../../features/set-password-by-link';
 import { RequestAccountEmail } from '../../features/request-account-email';
 import { LoginForm } from '../../features/log-in';
 import styles from './AccountPage.module.css';
 
 type AccountScreen =
   | { screen: 'login' | 'register' | 'forgot-password' }
-  | { screen: 'confirm'; token: string | null };
+  | { screen: 'confirm' | 'reset-password'; token: string | null };
 
 function renderForm(props: AccountScreen) {
   switch (props.screen) {
@@ -16,7 +16,9 @@ function renderForm(props: AccountScreen) {
     case 'forgot-password':
       return <RequestAccountEmail purpose="password-reset" />;
     case 'confirm':
-      return <ConfirmRegistration token={props.token} />;
+      return <SetPasswordByLink token={props.token} purpose="registration" />;
+    case 'reset-password':
+      return <SetPasswordByLink token={props.token} purpose="password-reset" />;
   }
 }
 

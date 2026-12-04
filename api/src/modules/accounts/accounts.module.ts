@@ -10,7 +10,7 @@ import {
   createEmailToken,
   hashEmailToken,
 } from './infrastructure/adapters/create-email-token.js';
-import { ConfirmRegistration } from './application/use-cases/confirm-registration.js';
+import { SetPasswordByLink } from './application/use-cases/set-password-by-link.js';
 import { PrismaEmailLinkRepository } from './infrastructure/persistence/prisma-email-link.repository.js';
 import { RegistrationController } from './presentation/registration.controller.js';
 import { LogIn } from './application/use-cases/log-in.js';
@@ -72,10 +72,10 @@ import {
         new PrismaEmailLinkRepository(prisma),
     },
     {
-      provide: ConfirmRegistration,
+      provide: SetPasswordByLink,
       inject: [PrismaEmailLinkRepository],
       useFactory: (repository: PrismaEmailLinkRepository) =>
-        new ConfirmRegistration(repository, hashEmailToken, hashPassword),
+        new SetPasswordByLink(repository, hashEmailToken, hashPassword),
     },
     {
       provide: RequestAccountEmail,

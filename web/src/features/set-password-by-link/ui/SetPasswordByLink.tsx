@@ -1,12 +1,42 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Button, Input, useErrorToast } from '../../../shared/ui-kit';
-import { confirmRegistration } from '../api/confirm-registration';
-import styles from './ConfirmRegistration.module.css';
+import { Button, Input } from '../../../shared/ui-kit';
+import {
+  setPasswordByLink,
+  type PasswordLinkPurpose,
+} from '../api/set-password-by-link';
+import styles from './SetPasswordByLink.module.css';
 
 type SubmissionState =
-  Awaited<ReturnType<typeof confirmRegistration>> | 'idle' | 'pending';
+  Awaited<ReturnType<typeof setPasswordByLink>> | 'idle' | 'pending' | 'failed';
 
-export function ConfirmRegistration({ token }: { token: string | null }) {
+const copy = {
+  registration: {
+    title: 'Задайте пароль',
+    invalidLink:
+      'Откройте последнее письмо регистрации или запросите новую ссылку.',
+    requestPath: '/register',
+    success: 'Регистрация завершена',
+    nextStep:
+      'Ваш email подтверждён. Для входа используйте свой email и новый пароль.',
+  },
+  'password-reset': {
+    title: 'Задайте новый пароль',
+    invalidLink:
+      'Откройте последнее письмо для восстановления пароля или запросите новую ссылку.',
+    requestPath: '/forgot-password',
+    success: 'Пароль изменён',
+    nextStep: 'Войдите в дневник с новым паролем.',
+  },
+};
+
+export function SetPasswordByLink({
+  token,
+  purpose,
+}: {
+  token: string | null;
+  purpose: PasswordLinkPurpose;
+}) {
+  const labels = copy[purpose];
   const [state, setState] = useState<SubmissionState>(
     token ? 'idle' : 'invalid-link',
   );
@@ -14,11 +44,9 @@ export function ConfirmRegistration({ token }: { token: string | null }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const invalidPassword = state === 'invalid-password';
   const pending = state === 'pending';
-  const showError = useErrorToast();
 
   useEffect(() => {
-    if (state === 'confirmed' || state === 'invalid-link')
-      heading.current?.focus();
+    if (state === 'saved' || state === 'invalid-link') heading.current?.focus();
   }, [state]);
 
   async function submitPassword(event: FormEvent<HTMLFormElement>) {
@@ -33,10 +61,9 @@ export function ConfirmRegistration({ token }: { token: string | null }) {
     }
     setState('pending');
     try {
-      setState(await confirmRegistration(token, password));
+      setState(await setPasswordByLink(token, password, purpose));
     } catch {
-      setState('idle');
-      showError('Не удалось сохранить пароль. Повторите попытку.');
+      setState('failed');
     }
   }
 
@@ -46,23 +73,20 @@ export function ConfirmRegistration({ token }: { token: string | null }) {
         <h1 id="account-heading" ref={heading} tabIndex={-1}>
           Ссылка недействительна
         </h1>
-        <p>Откройте последнее письмо регистрации или запросите новую ссылку.</p>
-        <Button href="/register" block>
+        <p>{labels.invalidLink}</p>
+        <Button href={labels.requestPath} block>
           Запросить письмо
         </Button>
       </>
     );
   }
-  if (state === 'confirmed') {
+  if (state === 'saved') {
     return (
       <>
         <h1 id="account-heading" ref={heading} tabIndex={-1}>
-          Регистрация завершена
+          {labels.success}
         </h1>
-        <p>
-          Ваш email подтверждён. Для входа используйте свой email и новый
-          пароль.
-        </p>
+        <p>{labels.nextStep}</p>
         <Button type="primary" href="/login" block>
           Войти в дневник
         </Button>
@@ -72,7 +96,7 @@ export function ConfirmRegistration({ token }: { token: string | null }) {
 
   return (
     <>
-      <h1 id="account-heading">Задайте пароль</h1>
+      <h1 id="account-heading">{labels.title}</h1>
       <p className={styles.hint} id="password-hint">
         Не короче 6 символов, подойдут и одни цифры.
       </p>
@@ -115,6 +139,11 @@ export function ConfirmRegistration({ token }: { token: string | null }) {
             </p>
           )}
         </div>
+        {state === 'failed' && (
+          <p className={styles.error} role="alert">
+            Не удалось сохранить пароль. Повторите попытку.
+          </p>
+        )}
         <Button
           type="primary"
           htmlType="submit"
