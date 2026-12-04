@@ -1,0 +1,73 @@
+import { useState, useEffect } from 'react';
+import { Button, useErrorToast } from '../../../shared/ui-kit';
+import { loadWorkout, type WorkoutDetails } from '../api/workout-details';
+import { EditWorkoutForm } from './EditWorkoutForm';
+import styles from './WorkoutDetailsPanel.module.css';
+
+export function WorkoutDetailsPanel({
+  athleteId,
+  workoutId,
+  onUpdated,
+}: {
+  athleteId: number;
+  workoutId: number;
+  onUpdated: (workout: WorkoutDetails) => void;
+}) {
+  const [workout, setWorkout] = useState<WorkoutDetails | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const showError = useErrorToast();
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const result = await loadWorkout(
+          athleteId,
+          workoutId,
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        if (result === 'signed-out') window.location.replace('/login');
+        else if (result === 'athlete-changed') window.location.reload();
+        else {
+          setWorkout(result);
+          onUpdated(result);
+        }
+      } catch {
+        if (controller.signal.aborted) return;
+        setFailed(true);
+        showError('Не удалось загрузить тренировку.');
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [athleteId, workoutId, attempt, showError, onUpdated]);
+
+  function reload() {
+    setWorkout(null);
+    setFailed(false);
+    setAttempt((value) => value + 1);
+  }
+  if (failed)
+    return <Button onClick={reload}>Загрузить тренировку ещё раз</Button>;
+  if (!workout) return <p role="status">Загружаем тренировку…</p>;
+  if (workout.isCompleted)
+    return (
+      <div className={styles.details}>
+        <h2>{workout.title}</h2>
+        <p>Завершена</p>
+        {workout.note && <p className={styles.note}>{workout.note}</p>}
+      </div>
+    );
+  return (
+    <EditWorkoutForm
+      athleteId={athleteId}
+      workout={workout}
+      onReload={reload}
+      onSaved={(updated) => {
+        setWorkout(updated);
+        onUpdated(updated);
+      }}
+    />
+  );
+}

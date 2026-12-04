@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { createWorkoutSchema, monthSchema } from './workout.schema.js';
+import {
+  createWorkoutSchema,
+  editWorkoutSchema,
+  monthSchema,
+} from './workout.schema.js';
+
+describe('editing a workout', () => {
+  const edit = { title: ' Вечер ', note: null, version: 1 };
+  it('accepts a cleared note and trims the title', () => {
+    expect(editWorkoutSchema.parse(edit)).toEqual({ ...edit, title: 'Вечер' });
+  });
+  it.each([
+    { title: ' ' },
+    { note: 123 },
+    { note: undefined },
+    { version: 0 },
+    { version: 1.5 },
+    { version: undefined },
+  ])('rejects invalid changes %o', (change) => {
+    expect(editWorkoutSchema.safeParse({ ...edit, ...change }).success).toBe(
+      false,
+    );
+  });
+});
 
 describe('workout input', () => {
   it('accepts a calendar day and trims the workout title', () => {

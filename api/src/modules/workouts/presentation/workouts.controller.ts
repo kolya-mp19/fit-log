@@ -5,7 +5,9 @@ import {
   Get,
   Header,
   Headers,
+  NotFoundException,
   Param,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -16,6 +18,7 @@ import {
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiInternalServerErrorResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -25,9 +28,25 @@ import { AthleteHttpAccess } from '../../../http/athlete-http-access.js';
 import { WorkoutCalendar } from '../application/workout-calendar.js';
 import {
   createWorkoutSchema,
+  editWorkoutSchema,
   monthSchema,
+  workoutDetailsSchema,
+  workoutIdSchema,
   workoutSchema,
 } from '../validation/workout.schema.js';
+
+const missingWorkout = { code: 'WORKOUT_NOT_FOUND' } as const;
+const missingWorkoutResponse = {
+  standardSchema: z.object({ code: z.literal(missingWorkout.code) }),
+};
+const ownerChangedResponse = {
+  standardSchema: z.object({ code: z.literal('DIARY_OWNER_CHANGED') }),
+};
+const writeForbiddenResponse = {
+  standardSchema: z.object({
+    code: z.enum(['FORBIDDEN', 'DIARY_OWNER_CHANGED']),
+  }),
+};
 
 @ApiCookieAuth()
 @ApiUnauthorizedResponse({
@@ -52,9 +71,7 @@ export class WorkoutsController {
   @Get()
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ standardSchema: z.array(workoutSchema) })
-  @ApiForbiddenResponse({
-    standardSchema: z.object({ code: z.literal('DIARY_OWNER_CHANGED') }),
-  })
+  @ApiForbiddenResponse(ownerChangedResponse)
   async list(
     @Param('athleteId') athleteId: string,
     @Headers('cookie') cookies: string | undefined,
@@ -70,11 +87,7 @@ export class WorkoutsController {
   @ApiConflictResponse({
     standardSchema: z.object({ code: z.literal('WORKOUT_DATE_OCCUPIED') }),
   })
-  @ApiForbiddenResponse({
-    standardSchema: z.object({
-      code: z.enum(['FORBIDDEN', 'DIARY_OWNER_CHANGED']),
-    }),
-  })
+  @ApiForbiddenResponse(writeForbiddenResponse)
   async create(
     @Param('athleteId') athleteId: string,
     @Headers('cookie') cookies: string | undefined,
@@ -88,5 +101,46 @@ export class WorkoutsController {
     if (!workout)
       throw new ConflictException({ code: 'WORKOUT_DATE_OCCUPIED' });
     return workout;
+  }
+
+  @Get(':workoutId')
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ standardSchema: workoutDetailsSchema })
+  @ApiForbiddenResponse(ownerChangedResponse)
+  @ApiNotFoundResponse(missingWorkoutResponse)
+  async open(
+    @Param('athleteId') athleteId: string,
+    @Param('workoutId', { schema: workoutIdSchema }) workoutId: number,
+    @Headers('cookie') cookies: string | undefined,
+  ) {
+    const ownerId = await this.access.requireDiaryOwner(cookies, athleteId);
+    const workout = await this.calendar.findOwned(ownerId, workoutId);
+    if (!workout) throw new NotFoundException(missingWorkout);
+    return workout;
+  }
+
+  @Patch(':workoutId')
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ standardSchema: workoutDetailsSchema })
+  @ApiForbiddenResponse(writeForbiddenResponse)
+  @ApiNotFoundResponse(missingWorkoutResponse)
+  @ApiConflictResponse({
+    standardSchema: z.object({ code: z.literal('WORKOUT_EDIT_CONFLICT') }),
+  })
+  async edit(
+    @Param('athleteId') athleteId: string,
+    @Param('workoutId', { schema: workoutIdSchema }) workoutId: number,
+    @Headers('cookie') cookies: string | undefined,
+    @Headers('origin') origin: string | undefined,
+    @Body({ schema: editWorkoutSchema })
+    body: z.infer<typeof editWorkoutSchema>,
+  ) {
+    this.access.verifyOrigin(origin);
+    const ownerId = await this.access.requireDiaryOwner(cookies, athleteId);
+    const result = await this.calendar.edit(ownerId, workoutId, body);
+    if (result === 'not-found') throw new NotFoundException(missingWorkout);
+    if (result === 'conflict')
+      throw new ConflictException({ code: 'WORKOUT_EDIT_CONFLICT' });
+    return result;
   }
 }

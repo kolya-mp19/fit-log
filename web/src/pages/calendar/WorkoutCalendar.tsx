@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import dayjs, { type Dayjs } from 'dayjs';
 import 'dayjs/locale/ru';
 import { Button, Calendar, Modal, useErrorToast } from '../../shared/ui-kit';
 import { CreateWorkoutForm } from '../../features/create-workout';
+import { WorkoutDetailsPanel } from '../../features/edit-workout';
 import { listWorkouts, type CalendarWorkout } from './api/list-workouts';
 import { CalendarLoading } from './CalendarLoading';
 import styles from './WorkoutCalendar.module.css';
@@ -68,6 +69,14 @@ function WorkoutMonth({
   const selectedWorkout = workouts?.find(
     (workout) => workout.date === openDate,
   );
+  const updateCalendar = useCallback((workout: CalendarWorkout) => {
+    setWorkouts((current) =>
+      [
+        ...(current ?? []).filter((row) => row.date !== workout.date),
+        workout,
+      ].sort((a, b) => a.date.localeCompare(b.date)),
+    );
+  }, []);
   function renderDay(date: Dayjs, { today }: { today: Dayjs }) {
     const key = date.format('YYYY-MM-DD');
     if (!date.isSame(day, 'month'))
@@ -156,25 +165,18 @@ function WorkoutMonth({
           title={dateFormat.format(dayjs(openDate).toDate())}
         >
           {selectedWorkout ? (
-            <div>
-              <h2 className={styles.workoutTitle}>{selectedWorkout.title}</h2>
-              <p>{workoutStatus(selectedWorkout)}</p>
-            </div>
+            <WorkoutDetailsPanel
+              key={selectedWorkout.id}
+              athleteId={athleteId}
+              workoutId={selectedWorkout.id}
+              onUpdated={updateCalendar}
+            />
           ) : (
             <CreateWorkoutForm
               athleteId={athleteId}
               key={openDate}
               date={openDate}
-              onCreated={(created) =>
-                setWorkouts((current) =>
-                  [
-                    ...(current ?? []).filter(
-                      (row) => row.date !== created.date,
-                    ),
-                    created,
-                  ].sort((a, b) => a.date.localeCompare(b.date)),
-                )
-              }
+              onCreated={updateCalendar}
               onReload={onReload}
             />
           )}

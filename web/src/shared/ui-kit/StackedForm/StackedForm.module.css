@@ -6,6 +6,6 @@
   margin-top: 8px;
   justify-self: start;
 }
-.error {
+.form [role='alert'] {
   color: var(--alert);
 }

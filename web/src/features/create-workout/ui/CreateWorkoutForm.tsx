@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Button, Input } from '../../../shared/ui-kit';
+import { Button, Input, StackedForm } from '../../../shared/ui-kit';
 import { createWorkout } from '../api/create-workout';
-import styles from './CreateWorkoutForm.module.css';
 
 type CreatedWorkout = Exclude<
   Awaited<ReturnType<typeof createWorkout>>,
@@ -49,7 +48,7 @@ export function CreateWorkoutForm({
   }
 
   return (
-    <form className={styles.form} onSubmit={submit}>
+    <StackedForm onSubmit={submit}>
       <label htmlFor="workout-title">Название тренировки</label>
       <Input
         id="workout-title"
@@ -65,20 +64,16 @@ export function CreateWorkoutForm({
         }}
       />
       {error === 'title' && (
-        <p className={styles.error} id="title-error" role="alert">
+        <p id="title-error" role="alert">
           Введите название тренировки.
         </p>
       )}
       {error === 'failed' && (
-        <p className={styles.error} role="alert">
-          Не удалось сохранить тренировку. Повторите попытку.
-        </p>
+        <p role="alert">Не удалось сохранить тренировку. Повторите попытку.</p>
       )}
       {error === 'occupied' ? (
         <>
-          <p className={styles.error} role="alert">
-            На эту дату уже сохранена тренировка.
-          </p>
+          <p role="alert">На эту дату уже сохранена тренировка.</p>
           <Button onClick={onReload}>Обновить календарь</Button>
         </>
       ) : (
@@ -86,6 +81,6 @@ export function CreateWorkoutForm({
           Создать тренировку
         </Button>
       )}
-    </form>
+    </StackedForm>
   );
 }

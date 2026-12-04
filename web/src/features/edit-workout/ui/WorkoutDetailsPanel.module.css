@@ -1,0 +1,6 @@
+.details {
+  overflow-wrap: anywhere;
+}
+.note {
+  white-space: pre-wrap;
+}
