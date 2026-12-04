@@ -10,6 +10,7 @@ import {
   AdminLogoutButton,
 } from '../../features/admin-session';
 import { CreateExerciseForm } from '../../features/create-exercise';
+import { ArchiveExerciseButton } from '../../features/archive-exercise';
 import { Button, useErrorToast, useSuccessToast } from '../../shared/ui-kit';
 import styles from './AdminPage.module.css';
 
@@ -61,6 +62,19 @@ export default function AdminPage() {
       };
     });
     showSuccess('Упражнение создано.');
+  }
+
+  function showArchivedExercise(archived: CatalogExercise) {
+    setState((current) => {
+      if (current.status !== 'ready') return current;
+      return {
+        status: 'ready',
+        exercises: current.exercises.map((exercise) =>
+          exercise.id === archived.id ? archived : exercise,
+        ),
+      };
+    });
+    showSuccess('Упражнение архивировано.');
   }
 
   return (
@@ -116,11 +130,20 @@ export default function AdminPage() {
                     .map((exercise) => (
                       <li key={exercise.id}>
                         <strong>{exercise.name}</strong>
-                        <span>
+                        <span className={styles.settings}>
                           {unitLabels[exercise.unit]} ·{' '}
                           {describeWeight(exercise)}
                           {exercise.isArchived && ' · В архиве'}
                         </span>
+                        {!exercise.isArchived && (
+                          <ArchiveExerciseButton
+                            exercise={exercise}
+                            onArchived={showArchivedExercise}
+                            onSessionExpired={() =>
+                              setState({ status: 'login', expired: false })
+                            }
+                          />
+                        )}
                       </li>
                     ))}
                 </ul>

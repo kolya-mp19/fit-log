@@ -1,5 +1,5 @@
 generator client {
-  previewFeatures     = ["postgresqlExtensions"]
+  previewFeatures     = ["postgresqlExtensions", "partialIndexes"]
   provider            = "prisma-client"
   output              = "../src/generated/prisma"
   moduleFormat        = "esm"
@@ -51,12 +51,14 @@ enum EmailLinkPurpose {
 /// Упражнение из общего справочника. Задаёт единицу измерения и способ учёта веса во всех тренировках.
 model CatalogExercise {
   id               Int                    @id @default(autoincrement())
-  name             String                 @unique @db.Citext
+  name             String                 @db.Citext
   unit             ExerciseUnit
   weightPerSide    Boolean                @default(false)
   isBodyweight     Boolean
   isArchived       Boolean                @default(false)
   workoutExercises WorkoutExerciseEntry[]
+
+  @@unique([name], map: "CatalogExercise_active_name_key", where: { isArchived: false })
 }
 
 enum ExerciseUnit {

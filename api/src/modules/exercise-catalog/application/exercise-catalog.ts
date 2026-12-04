@@ -10,6 +10,10 @@ export class ExerciseCatalog {
     return this.exercises.list();
   }
 
+  archive(id: number) {
+    return this.exercises.archive(id);
+  }
+
   async create(exercise: NewExercise) {
     if (exercise.isBodyweight && exercise.weightPerSide)
       return 'invalid-weight' as const;

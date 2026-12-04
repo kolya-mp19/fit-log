@@ -14,5 +14,6 @@ export interface CatalogExercise extends NewExercise {
 
 export interface ExerciseRepository {
   list(): Promise<CatalogExercise[]>;
+  archive(id: number): Promise<CatalogExercise | null>;
   createIfNameAvailable(exercise: NewExercise): Promise<CatalogExercise | null>;
 }

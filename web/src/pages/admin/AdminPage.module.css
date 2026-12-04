@@ -44,10 +44,12 @@
 }
 .exercises li {
   display: grid;
+  justify-items: start;
+  gap: 4px;
   padding-block: 12px;
   border-top: 1px solid var(--rule);
 }
-.exercises span {
+.settings {
   color: var(--steel);
 }
 @media (max-width: 680px) {

@@ -31,4 +31,13 @@ export class PrismaExerciseRepository implements ExerciseRepository {
     });
     return saved ?? null;
   }
+
+  async archive(id: number) {
+    const [archived] = await this.prisma.catalogExercise.updateManyAndReturn({
+      where: { id },
+      data: { isArchived: true },
+      select: catalogFields,
+    });
+    return archived ?? null;
+  }
 }

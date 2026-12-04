@@ -5,7 +5,10 @@ import {
   Controller,
   Get,
   Header,
+  NotFoundException,
+  Param,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -15,6 +18,7 @@ import {
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiInternalServerErrorResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -28,9 +32,14 @@ import { ExerciseCatalog } from '../application/exercise-catalog.js';
 import {
   catalogExerciseSchema,
   createExerciseSchema,
+  exerciseIdSchema,
 } from '../validation/catalog-exercise.schema.js';
 
 const nameTaken = 'EXERCISE_NAME_TAKEN';
+const exerciseNotFound = { code: 'EXERCISE_NOT_FOUND' } as const;
+const writeForbiddenResponse = {
+  standardSchema: z.object({ code: z.literal('FORBIDDEN') }),
+};
 
 @ApiCookieAuth(adminCookie)
 @UseGuards(AdminGuard)
@@ -60,9 +69,7 @@ export class AdminExercisesController {
       badRequestSchema,
     ]),
   })
-  @ApiForbiddenResponse({
-    standardSchema: z.object({ code: z.literal('FORBIDDEN') }),
-  })
+  @ApiForbiddenResponse(writeForbiddenResponse)
   @ApiConflictResponse({
     standardSchema: validationErrorSchema.extend({
       code: z.literal(nameTaken),
@@ -86,5 +93,21 @@ export class AdminExercisesController {
       });
     }
     return result;
+  }
+
+  @Put(':exerciseId/archive')
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ standardSchema: catalogExerciseSchema })
+  @ApiBadRequestResponse({ standardSchema: validationErrorSchema })
+  @ApiForbiddenResponse(writeForbiddenResponse)
+  @ApiNotFoundResponse({
+    standardSchema: z.object({ code: z.literal(exerciseNotFound.code) }),
+  })
+  async archive(
+    @Param('exerciseId', { schema: exerciseIdSchema }) exerciseId: number,
+  ) {
+    const archived = await this.catalog.archive(exerciseId);
+    if (!archived) throw new NotFoundException(exerciseNotFound);
+    return archived;
   }
 }
