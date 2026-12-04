@@ -1,10 +1,10 @@
 import { ConfirmRegistration } from '../../features/confirm-registration';
-import { RequestRegistrationEmail } from '../../features/request-registration-email';
+import { RequestAccountEmail } from '../../features/request-account-email';
 import { LoginForm } from '../../features/log-in';
 import styles from './AccountPage.module.css';
 
 type AccountScreen =
-  | { screen: 'login' | 'register' }
+  | { screen: 'login' | 'register' | 'forgot-password' }
   | { screen: 'confirm'; token: string | null };
 
 function renderForm(props: AccountScreen) {
@@ -12,7 +12,9 @@ function renderForm(props: AccountScreen) {
     case 'login':
       return <LoginForm />;
     case 'register':
-      return <RequestRegistrationEmail />;
+      return <RequestAccountEmail purpose="registration" />;
+    case 'forgot-password':
+      return <RequestAccountEmail purpose="password-reset" />;
     case 'confirm':
       return <ConfirmRegistration token={props.token} />;
   }

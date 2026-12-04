@@ -4,14 +4,14 @@ import { randomBytes } from 'node:crypto';
 import { hash as hashPassword, verify } from '@node-rs/argon2';
 import { DatabaseModule } from '../database/database.module.js';
 import { PrismaService } from '../database/prisma.service.js';
-import { MailModule, RegistrationMail } from '../mail/mail.module.js';
-import { RequestRegistration } from './application/use-cases/request-registration.js';
+import { MailModule, AccountMail } from '../mail/mail.module.js';
+import { RequestAccountEmail } from './application/use-cases/request-account-email.js';
 import {
-  createRegistrationToken,
-  hashRegistrationToken,
-} from './infrastructure/adapters/create-registration-token.js';
+  createEmailToken,
+  hashEmailToken,
+} from './infrastructure/adapters/create-email-token.js';
 import { ConfirmRegistration } from './application/use-cases/confirm-registration.js';
-import { PrismaRegistrationRepository } from './infrastructure/persistence/prisma-registration.repository.js';
+import { PrismaEmailLinkRepository } from './infrastructure/persistence/prisma-email-link.repository.js';
 import { RegistrationController } from './presentation/registration.controller.js';
 import { LogIn } from './application/use-cases/log-in.js';
 import { RefreshSession } from './application/use-cases/refresh-session.js';
@@ -66,32 +66,25 @@ import {
       },
     },
     {
-      provide: PrismaRegistrationRepository,
+      provide: PrismaEmailLinkRepository,
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) =>
-        new PrismaRegistrationRepository(prisma),
+        new PrismaEmailLinkRepository(prisma),
     },
     {
       provide: ConfirmRegistration,
-      inject: [PrismaRegistrationRepository],
-      useFactory: (repository: PrismaRegistrationRepository) =>
-        new ConfirmRegistration(
-          repository,
-          hashRegistrationToken,
-          hashPassword,
-        ),
+      inject: [PrismaEmailLinkRepository],
+      useFactory: (repository: PrismaEmailLinkRepository) =>
+        new ConfirmRegistration(repository, hashEmailToken, hashPassword),
     },
     {
-      provide: RequestRegistration,
-      inject: [PrismaRegistrationRepository, RegistrationMail],
-      useFactory: (
-        repository: PrismaRegistrationRepository,
-        mail: RegistrationMail,
-      ) =>
-        new RequestRegistration(
+      provide: RequestAccountEmail,
+      inject: [PrismaEmailLinkRepository, AccountMail],
+      useFactory: (repository: PrismaEmailLinkRepository, mail: AccountMail) =>
+        new RequestAccountEmail(
           repository,
           mail,
-          createRegistrationToken,
+          createEmailToken,
           () => new Date(),
         ),
     },

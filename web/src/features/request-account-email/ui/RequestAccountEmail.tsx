@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Input, useErrorToast } from '../../../shared/ui-kit';
-import { requestRegistrationEmail } from '../api/request-registration-email';
-import styles from './RequestRegistrationEmail.module.css';
+import { requestAccountEmail } from '../api/request-account-email';
+import styles from './RequestAccountEmail.module.css';
 
-type RequestState = 'idle' | 'pending' | 'invalid-email' | 'accepted';
+type RequestState =
+  'idle' | 'pending' | 'invalid-email' | 'failed' | 'accepted';
+const requestFailed = 'Не удалось запросить письмо. Повторите попытку.';
 
-export function RequestRegistrationEmail() {
+export function RequestAccountEmail({
+  purpose,
+}: {
+  purpose: 'registration' | 'password-reset';
+}) {
+  const isReset = purpose === 'password-reset';
   const [email, setEmail] = useState('');
   const [showInbox, setShowInbox] = useState(false);
   const [requestState, setRequestState] = useState<RequestState>('idle');
@@ -22,9 +29,10 @@ export function RequestRegistrationEmail() {
     if (pending) return;
     setRequestState('pending');
     try {
-      const result = await requestRegistrationEmail(
+      const registrationAction = showInbox ? 'resend' : 'register';
+      const result = await requestAccountEmail(
         email.trim(),
-        showInbox ? 'resend' : 'register',
+        isReset ? 'password-reset' : registrationAction,
       );
       if (result === 'invalid-email') {
         setShowInbox(false);
@@ -34,8 +42,12 @@ export function RequestRegistrationEmail() {
       setRequestState(showInbox ? 'accepted' : 'idle');
       setShowInbox(true);
     } catch {
-      setRequestState('idle');
-      showError('Не удалось запросить письмо. Повторите попытку.');
+      if (showInbox) {
+        setRequestState('idle');
+        showError(requestFailed);
+      } else {
+        setRequestState('failed');
+      }
     }
   }
 
@@ -51,8 +63,18 @@ export function RequestRegistrationEmail() {
           Проверьте почту
         </h1>
         <p className={styles.lead}>
-          Если регистрацию для <b>{email.trim()}</b> можно продолжить, вы
-          получите письмо со ссылкой. Ссылка действует 24 часа.
+          {isReset ? (
+            <>
+              Если аккаунт с адресом <b>{email.trim()}</b> подтверждён, на него
+              придёт ссылка для восстановления пароля. Ссылка действует 30
+              минут.
+            </>
+          ) : (
+            <>
+              Если регистрацию для <b>{email.trim()}</b> можно продолжить, вы
+              получите письмо со ссылкой. Ссылка действует 24 часа.
+            </>
+          )}
         </p>
         <div className={styles.actions}>
           <Button
@@ -95,6 +117,11 @@ export function RequestRegistrationEmail() {
           >
             Изменить email
           </Button>
+          {isReset && (
+            <Button type="link" href="/login">
+              Вернуться ко входу
+            </Button>
+          )}
         </div>
       </>
     );
@@ -102,15 +129,19 @@ export function RequestRegistrationEmail() {
 
   return (
     <>
-      <h1 id="account-heading">Регистрация</h1>
+      <h1 id="account-heading">
+        {isReset ? 'Восстановление пароля' : 'Регистрация'}
+      </h1>
       <p className={styles.lead}>
-        Укажите email. На него придёт ссылка, по которой вы зададите пароль.
+        {isReset
+          ? 'Укажите email, с которым вы входите в дневник.'
+          : 'Укажите email. На него придёт ссылка, по которой вы зададите пароль.'}
       </p>
       <form className={styles.actions} onSubmit={submitEmail}>
         <div className={styles.field}>
-          <label htmlFor="registration-email">Email</label>
+          <label htmlFor="account-email">Email</label>
           <Input
-            id="registration-email"
+            id="account-email"
             name="email"
             type="email"
             autoComplete="email"
@@ -118,9 +149,7 @@ export function RequestRegistrationEmail() {
             value={email}
             readOnly={pending}
             aria-invalid={invalidEmail}
-            aria-describedby={
-              invalidEmail ? 'registration-email-error' : undefined
-            }
+            aria-describedby={invalidEmail ? 'account-email-error' : undefined}
             status={invalidEmail ? 'error' : undefined}
             onChange={(event) => {
               setEmail(event.target.value);
@@ -133,15 +162,16 @@ export function RequestRegistrationEmail() {
             }}
           />
           {invalidEmail && (
-            <p
-              className={styles.error}
-              id="registration-email-error"
-              role="alert"
-            >
+            <p className={styles.error} id="account-email-error" role="alert">
               Введите email, например name@example.com.
             </p>
           )}
         </div>
+        {requestState === 'failed' && (
+          <p className={styles.error} role="alert">
+            {requestFailed}
+          </p>
+        )}
         <Button
           type="primary"
           htmlType="submit"
@@ -153,7 +183,7 @@ export function RequestRegistrationEmail() {
         </Button>
       </form>
       <Button type="link" href="/login">
-        Уже есть аккаунт? Войти
+        {isReset ? 'Вернуться ко входу' : 'Уже есть аккаунт? Войти'}
       </Button>
     </>
   );

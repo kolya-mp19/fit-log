@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { requestRegistrationSchema } from './request-registration.schema.js';
+import { accountEmailSchema } from './account-email.schema.js';
 
-describe('registration request', () => {
+describe('account email', () => {
   it('uses the same address for tagged or mixed-case spellings and preserves dots', () => {
     expect(
-      requestRegistrationSchema.parse({ email: '  A.Lex+Gym@Example.com  ' }),
+      accountEmailSchema.parse({ email: '  A.Lex+Gym@Example.com  ' }),
     ).toEqual({
       email: 'a.lex@example.com',
     });
@@ -21,7 +21,7 @@ describe('registration request', () => {
   ])(
     'rejects invalid addresses before and after removing the tag: %j',
     (body) => {
-      expect(requestRegistrationSchema.safeParse(body).success).toBe(false);
+      expect(accountEmailSchema.safeParse(body).success).toBe(false);
     },
   );
 });

@@ -1,28 +1,44 @@
 import { describe, expect, it, vi } from 'vitest';
-import type {
-  RegistrationRepository,
-  RegistrationMailer,
-} from '../ports/registration.js';
-import { RequestRegistration } from './request-registration.js';
+import type { EmailLinkRepository } from '../ports/account-email.js';
+import type { AccountMail } from '../../../mail/mail.module.js';
+import { RequestAccountEmail } from './request-account-email.js';
 
 function setup() {
   const saveLink = vi
-    .fn<RegistrationRepository['saveLinkForUnconfirmedAccount']>()
+    .fn<EmailLinkRepository['issueEmailLink']>()
     .mockResolvedValue(true);
   const sendMail = vi
-    .fn<RegistrationMailer['sendRegistrationEmail']>()
+    .fn<AccountMail['sendAccountEmail']>()
     .mockResolvedValue(undefined);
-  const request = new RequestRegistration(
-    { saveLinkForUnconfirmedAccount: saveLink },
-    { sendRegistrationEmail: sendMail },
+  const request = new RequestAccountEmail(
+    { issueEmailLink: saveLink },
+    { sendAccountEmail: sendMail },
     () => ({ token: 'code-in-email', tokenHash: 'stored-digest' }),
     () => new Date('2026-03-28T15:40:00Z'),
   );
   return { request, saveLink, sendMail };
 }
 
-describe('RequestRegistration', () => {
+describe('RequestAccountEmail', () => {
   const email = 'a.lex@example.com';
+
+  it('issues a separate reset link for 30 minutes and emails the original token', async () => {
+    const { request, saveLink, sendMail } = setup();
+    await request.execute(email, 'password-reset');
+    expect(saveLink).toHaveBeenCalledWith(
+      email,
+      {
+        tokenHash: 'stored-digest',
+        expiresAt: new Date('2026-03-28T16:10:00Z'),
+      },
+      'password-reset',
+    );
+    expect(sendMail).toHaveBeenCalledWith(
+      email,
+      'code-in-email',
+      'password-reset',
+    );
+  });
 
   it('resends a registration link only when an unconfirmed account already exists', async () => {
     const { request, saveLink, sendMail } = setup();
@@ -35,7 +51,9 @@ describe('RequestRegistration', () => {
     await expect(
       request.execute(pendingEmail, 'resend'),
     ).resolves.toBeUndefined();
-    expect(sendMail.mock.calls).toEqual([[pendingEmail, 'code-in-email']]);
+    expect(sendMail.mock.calls).toEqual([
+      [pendingEmail, 'code-in-email', 'registration'],
+    ]);
   });
 
   it('stores the digest for 24 hours and sends the original token to the athlete', async () => {
@@ -49,15 +67,22 @@ describe('RequestRegistration', () => {
       },
       'register',
     );
-    expect(sendMail).toHaveBeenCalledWith(email, 'code-in-email');
+    expect(sendMail).toHaveBeenCalledWith(
+      email,
+      'code-in-email',
+      'registration',
+    );
   });
 
-  it('returns the same empty result without emailing an already confirmed account', async () => {
-    const { request, saveLink, sendMail } = setup();
-    saveLink.mockResolvedValue(false);
-    await expect(request.execute(email, 'register')).resolves.toBeUndefined();
-    expect(sendMail).not.toHaveBeenCalled();
-  });
+  it.each(['register', 'password-reset'] as const)(
+    'returns the same empty result for an ineligible account (%s)',
+    async (action) => {
+      const { request, saveLink, sendMail } = setup();
+      saveLink.mockResolvedValue(false);
+      await expect(request.execute(email, action)).resolves.toBeUndefined();
+      expect(sendMail).not.toHaveBeenCalled();
+    },
+  );
 
   it('does not send a token when saving its digest fails', async () => {
     const { request, saveLink, sendMail } = setup();

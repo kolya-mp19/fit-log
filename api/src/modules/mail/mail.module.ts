@@ -5,10 +5,10 @@ import {
   MailModule as NestMailModule,
   SmtpTransport,
 } from '@nestjs/mail';
-import { RegistrationMail } from './application/ports/registration-mail.js';
-import { SmtpRegistrationMail } from './infrastructure/adapters/smtp-registration-mail.js';
+import { AccountMail } from './application/ports/account-mail.js';
+import { SmtpAccountMail } from './infrastructure/adapters/smtp-account-mail.js';
 
-export { RegistrationMail };
+export { AccountMail };
 
 @Module({
   imports: [
@@ -23,12 +23,12 @@ export { RegistrationMail };
   ],
   providers: [
     {
-      provide: RegistrationMail,
+      provide: AccountMail,
       inject: [Mailer],
       useFactory: (mailer: Mailer) =>
-        new SmtpRegistrationMail(mailer, readWebOrigin()),
+        new SmtpAccountMail(mailer, readWebOrigin()),
     },
   ],
-  exports: [RegistrationMail],
+  exports: [AccountMail],
 })
 export class MailModule {}

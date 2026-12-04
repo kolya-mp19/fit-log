@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { requestRegistrationSchema } from './request-registration.schema.js';
+import { accountEmailSchema } from './account-email.schema.js';
 
-export const loginSchema = requestRegistrationSchema.extend({
+export const loginSchema = accountEmailSchema.extend({
   password: z.string().min(1),
 });

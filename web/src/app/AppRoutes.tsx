@@ -22,6 +22,8 @@ export function AppRoutes({
       return <AccountPage screen="register" />;
     case '/login':
       return <AccountPage screen="login" />;
+    case '/forgot-password':
+      return <AccountPage screen="forgot-password" />;
     case '/calendar':
       return (
         <Suspense fallback={<CalendarLoading />}>

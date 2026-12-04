@@ -5,7 +5,7 @@ function removeEmailTag(email: string): string {
   return local.split('+')[0] + '@' + domain;
 }
 
-export const requestRegistrationSchema = z.object({
+export const accountEmailSchema = z.object({
   email: z
     .string()
     .trim()

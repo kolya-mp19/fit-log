@@ -99,6 +99,9 @@ export function LoginForm() {
           Войти
         </Button>
       </form>
+      <Button type="link" href="/forgot-password">
+        Забыли пароль?
+      </Button>
       <Button type="link" href="/register">
         Зарегистрироваться
       </Button>

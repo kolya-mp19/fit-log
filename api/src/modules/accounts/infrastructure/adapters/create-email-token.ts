@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-export function hashRegistrationToken(token: string): string {
+export function hashEmailToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-export function createRegistrationToken() {
+export function createEmailToken() {
   const token = randomBytes(32).toString('base64url');
-  return { token, tokenHash: hashRegistrationToken(token) };
+  return { token, tokenHash: hashEmailToken(token) };
 }

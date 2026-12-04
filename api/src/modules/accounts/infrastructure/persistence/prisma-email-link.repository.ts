@@ -2,13 +2,13 @@ import { lockAccount } from './lock-account.js';
 import type { RegistrationConfirmationRepository } from '../../application/ports/registration-confirmation.js';
 import type { PrismaService } from '../../../database/prisma.service.js';
 import type {
-  RegistrationAction,
-  RegistrationLink,
-  RegistrationRepository,
-} from '../../application/ports/registration.js';
+  AccountEmailAction,
+  EmailLink,
+  EmailLinkRepository,
+} from '../../application/ports/account-email.js';
 
-export class PrismaRegistrationRepository
-  implements RegistrationRepository, RegistrationConfirmationRepository
+export class PrismaEmailLinkRepository
+  implements EmailLinkRepository, RegistrationConfirmationRepository
 {
   constructor(private readonly prisma: PrismaService) {}
 
@@ -62,10 +62,10 @@ export class PrismaRegistrationRepository
     });
   }
 
-  async saveLinkForUnconfirmedAccount(
+  async issueEmailLink(
     email: string,
-    link: RegistrationLink,
-    action: RegistrationAction,
+    link: EmailLink,
+    action: AccountEmailAction,
   ): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       if (action === 'register') {
@@ -74,20 +74,24 @@ export class PrismaRegistrationRepository
           skipDuplicates: true,
         });
       }
+      const isReset = action === 'password-reset';
       const account = await lockAccount(tx, {
         normalizedEmail: email,
-        emailConfirmedAt: null,
+        emailConfirmedAt: isReset ? { not: null } : null,
       });
       if (!account) return false;
 
       const accountId = account.id;
-      await tx.loginAttemptState.createMany({
-        data: { accountId },
-        skipDuplicates: true,
-      });
+      if (!isReset) {
+        await tx.loginAttemptState.createMany({
+          data: { accountId },
+          skipDuplicates: true,
+        });
+      }
+      const purpose = isReset ? 'PASSWORD_RESET' : 'REGISTRATION';
       await tx.emailLink.upsert({
-        where: { accountId_purpose: { accountId, purpose: 'REGISTRATION' } },
-        create: { accountId, purpose: 'REGISTRATION', ...link },
+        where: { accountId_purpose: { accountId, purpose } },
+        create: { accountId, purpose, ...link },
         update: { ...link, usedAt: null },
       });
       return true;

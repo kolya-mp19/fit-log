@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RegistrationController_requestPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -281,7 +297,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Не удалось обработать запрос регистрации */
+            /** @description Не удалось обработать запрос */
             500: {
                 headers: {
                     [name: string]: unknown;
@@ -317,7 +333,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Некорректный запрос регистрации */
+            /** @description Некорректный запрос */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -336,7 +352,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Не удалось обработать запрос регистрации */
+            /** @description Не удалось обработать запрос */
             500: {
                 headers: {
                     [name: string]: unknown;
@@ -372,7 +388,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Некорректный запрос регистрации */
+            /** @description Некорректный запрос */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -391,7 +407,63 @@ export interface operations {
                     };
                 };
             };
-            /** @description Не удалось обработать запрос регистрации */
+            /** @description Не удалось обработать запрос */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INTERNAL_SERVER_ERROR";
+                    };
+                };
+            };
+        };
+    };
+    RegistrationController_requestPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Запрос письма восстановления принят */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Некорректный запрос */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_ERROR";
+                        fieldErrors: {
+                            path: (string | number)[];
+                            code: string;
+                        }[];
+                    } | {
+                        /** @enum {string} */
+                        code: "BAD_REQUEST";
+                    };
+                };
+            };
+            /** @description Не удалось обработать запрос */
             500: {
                 headers: {
                     [name: string]: unknown;

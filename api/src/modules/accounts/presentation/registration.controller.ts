@@ -13,27 +13,27 @@ import {
 } from '@nestjs/swagger';
 import { z } from 'zod';
 import { validationErrorSchema, badRequestSchema } from '../../../app-http.js';
-import { RequestRegistration } from '../application/use-cases/request-registration.js';
+import { RequestAccountEmail } from '../application/use-cases/request-account-email.js';
 import { ConfirmRegistration } from '../application/use-cases/confirm-registration.js';
 import { confirmRegistrationSchema } from '../validation/confirm-registration.schema.js';
-import { requestRegistrationSchema } from '../validation/request-registration.schema.js';
+import { accountEmailSchema } from '../validation/account-email.schema.js';
 
 @ApiNoContentResponse({ description: 'Запрос письма регистрации принят' })
 @ApiBadRequestResponse({
-  description: 'Некорректный запрос регистрации',
+  description: 'Некорректный запрос',
   standardSchema: z.discriminatedUnion('code', [
     validationErrorSchema,
     badRequestSchema,
   ]),
 })
 @ApiInternalServerErrorResponse({
-  description: 'Не удалось обработать запрос регистрации',
+  description: 'Не удалось обработать запрос',
   standardSchema: z.object({ code: z.literal('INTERNAL_SERVER_ERROR') }),
 })
 @Controller('auth')
 export class RegistrationController {
   constructor(
-    private readonly requestRegistration: RequestRegistration,
+    private readonly requestAccountEmail: RequestAccountEmail,
     private readonly confirmRegistration: ConfirmRegistration,
   ) {}
 
@@ -63,18 +63,28 @@ export class RegistrationController {
   @Post('register')
   @HttpCode(HttpStatus.NO_CONTENT)
   register(
-    @Body({ schema: requestRegistrationSchema })
-    body: z.infer<typeof requestRegistrationSchema>,
+    @Body({ schema: accountEmailSchema })
+    body: z.infer<typeof accountEmailSchema>,
   ): Promise<void> {
-    return this.requestRegistration.execute(body.email, 'register');
+    return this.requestAccountEmail.execute(body.email, 'register');
   }
 
   @Post('resend-confirmation')
   @HttpCode(HttpStatus.NO_CONTENT)
   resendConfirmation(
-    @Body({ schema: requestRegistrationSchema })
-    body: z.infer<typeof requestRegistrationSchema>,
+    @Body({ schema: accountEmailSchema })
+    body: z.infer<typeof accountEmailSchema>,
   ): Promise<void> {
-    return this.requestRegistration.execute(body.email, 'resend');
+    return this.requestAccountEmail.execute(body.email, 'resend');
+  }
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'Запрос письма восстановления принят' })
+  requestPasswordReset(
+    @Body({ schema: accountEmailSchema })
+    body: z.infer<typeof accountEmailSchema>,
+  ): Promise<void> {
+    return this.requestAccountEmail.execute(body.email, 'password-reset');
   }
 }
