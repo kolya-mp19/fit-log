@@ -1,12 +1,24 @@
 import { ConfirmRegistration } from '../../features/confirm-registration';
 import { RequestRegistrationEmail } from '../../features/request-registration-email';
-import styles from './RegistrationPage.module.css';
+import { LoginForm } from '../../features/log-in';
+import styles from './AccountPage.module.css';
 
-export function RegistrationPage({
-  confirmationToken,
-}: {
-  confirmationToken?: string | null;
-}) {
+type AccountScreen =
+  | { screen: 'login' | 'register' }
+  | { screen: 'confirm'; token: string | null };
+
+function renderForm(props: AccountScreen) {
+  switch (props.screen) {
+    case 'login':
+      return <LoginForm />;
+    case 'register':
+      return <RequestRegistrationEmail />;
+    case 'confirm':
+      return <ConfirmRegistration token={props.token} />;
+  }
+}
+
+export function AccountPage(props: AccountScreen) {
   return (
     <main className={styles.page}>
       <section className={styles.hero} aria-label="О дневнике">
@@ -33,14 +45,8 @@ export function RegistrationPage({
           </p>
         </figure>
       </section>
-      <section className={styles.panel} aria-labelledby="registration-heading">
-        <div className={styles.card}>
-          {confirmationToken !== undefined ? (
-            <ConfirmRegistration token={confirmationToken} />
-          ) : (
-            <RequestRegistrationEmail />
-          )}
-        </div>
+      <section className={styles.panel} aria-labelledby="account-heading">
+        <div className={styles.card}>{renderForm(props)}</div>
       </section>
     </main>
   );

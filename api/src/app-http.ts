@@ -27,6 +27,12 @@ export const apiErrorSchema = z.object({
     .optional(),
 });
 
+export const validationErrorSchema = apiErrorSchema.extend({
+  code: z.literal('VALIDATION_ERROR'),
+  fieldErrors: apiErrorSchema.shape.fieldErrors.unwrap(),
+});
+export const badRequestSchema = z.object({ code: z.literal('BAD_REQUEST') });
+
 @Catch()
 class ApiExceptionFilter extends BaseExceptionFilter<unknown> {
   private readonly logger = new Logger(ApiExceptionFilter.name);

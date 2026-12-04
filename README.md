@@ -14,6 +14,7 @@ pnpm --dir api run start:dev
 Nest раздаёт сборку React из `web/dist` и отвечает на запросы к API.
 
 - На [странице регистрации][local-web] укажи email и открой последнее письмо в [Mailpit][mailpit]. По ссылке задай пароль длиной от шести символов. Сохранение пароля подтверждает email и завершает регистрацию.
+- На [странице входа][login] введи подтверждённый email и пароль. Откроется календарь текущего месяца. При перезагрузке страницы приложение проверяет вход.
 - [http://localhost:3000/api][local-api] возвращает `Hello World!`.
 - На [странице проверки API][health] кнопка «Проверить API» вызывает `GET /api/health` и показывает результат.
 
@@ -28,6 +29,7 @@ Nest раздаёт сборку React из `web/dist` и отвечает на 
 - [Неизменяемый прототип интерфейса][prototype]
 
 [local-web]: http://localhost:3000/
+[login]: http://localhost:3000/login
 [mailpit]: http://localhost:8025/
 [health]: http://localhost:3000/health
 [local-api]: http://localhost:3000/api

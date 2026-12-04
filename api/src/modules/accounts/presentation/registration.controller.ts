@@ -12,17 +12,11 @@ import {
   ApiNoContentResponse,
 } from '@nestjs/swagger';
 import { z } from 'zod';
-import { apiErrorSchema } from '../../../app-http.js';
+import { validationErrorSchema, badRequestSchema } from '../../../app-http.js';
 import { RequestRegistration } from '../application/use-cases/request-registration.js';
 import { ConfirmRegistration } from '../application/use-cases/confirm-registration.js';
 import { confirmRegistrationSchema } from '../validation/confirm-registration.schema.js';
 import { requestRegistrationSchema } from '../validation/request-registration.schema.js';
-
-const validationErrorSchema = apiErrorSchema.extend({
-  code: z.literal('VALIDATION_ERROR'),
-  fieldErrors: apiErrorSchema.shape.fieldErrors.unwrap(),
-});
-const badRequestSchema = z.object({ code: z.literal('BAD_REQUEST') });
 
 @ApiNoContentResponse({ description: 'Запрос письма регистрации принят' })
 @ApiBadRequestResponse({

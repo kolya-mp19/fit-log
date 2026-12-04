@@ -19,6 +19,9 @@ pnpm --dir api exec prisma generate --config prisma7.config.ts
 
 ```powershell
 if (!(Test-Path api/.env)) { Copy-Item api/.env.example api/.env }
+if (!(Select-String -Quiet -Path api/.env -Pattern '^JWT_SECRET=.+')) {
+  node -e "require('node:fs').appendFileSync('api/.env', '\nJWT_SECRET=' + require('node:crypto').randomBytes(32).toString('hex') + '\n')"
+}
 docker compose up -d --wait postgres mailpit
 pnpm --dir api exec prisma migrate deploy --config prisma7.config.ts
 ```
@@ -38,9 +41,10 @@ pnpm --dir api run start:dev
 
 ## Разработка React через Vite
 
-Запусти Nest и Vite в отдельных терминалах.
+Запусти Nest и Vite в отдельных терминалах. В терминале Nest задай `WEB_ORIGIN` равным адресу Vite. Этот адрес используется в письмах и при проверке источника запроса на вход.
 
 ```powershell
+$env:WEB_ORIGIN = 'http://localhost:5173'
 pnpm --dir api run start:dev
 pnpm --dir web run dev
 ```

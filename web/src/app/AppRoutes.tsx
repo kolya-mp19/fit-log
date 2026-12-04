@@ -1,5 +1,7 @@
 import { lazy, Suspense } from 'react';
-import { RegistrationPage } from '../pages/registration';
+import { AccountPage } from '../pages/account';
+
+const CalendarPage = lazy(() => import('../pages/calendar'));
 
 const HealthPage = lazy(async () => {
   await import('../index.css');
@@ -16,11 +18,20 @@ export function AppRoutes({
   switch (pathname.replace(/\/$/, '')) {
     case '':
     case '/register':
-      return <RegistrationPage />;
+      return <AccountPage screen="register" />;
+    case '/login':
+      return <AccountPage screen="login" />;
+    case '/calendar':
+      return (
+        <Suspense fallback={<p role="status">Открываем календарь…</p>}>
+          <CalendarPage />
+        </Suspense>
+      );
     case '/confirm-email':
       return (
-        <RegistrationPage
-          confirmationToken={new URLSearchParams(search).get('token')}
+        <AccountPage
+          screen="confirm"
+          token={new URLSearchParams(search).get('token')}
         />
       );
     case '/health':

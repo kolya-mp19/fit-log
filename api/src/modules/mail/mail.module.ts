@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { readWebOrigin } from '../../config/web-origin.js';
 import {
   Mailer,
   MailModule as NestMailModule,
@@ -25,10 +26,7 @@ export { RegistrationMail };
       provide: RegistrationMail,
       inject: [Mailer],
       useFactory: (mailer: Mailer) =>
-        new SmtpRegistrationMail(
-          mailer,
-          new URL(process.env.WEB_ORIGIN ?? 'http://localhost:3000'),
-        ),
+        new SmtpRegistrationMail(mailer, readWebOrigin()),
     },
   ],
   exports: [RegistrationMail],

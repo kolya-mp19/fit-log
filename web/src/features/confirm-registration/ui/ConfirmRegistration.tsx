@@ -44,7 +44,7 @@ export function ConfirmRegistration({ token }: { token: string | null }) {
   if (state === 'invalid-link') {
     return (
       <>
-        <h1 id="registration-heading" ref={heading} tabIndex={-1}>
+        <h1 id="account-heading" ref={heading} tabIndex={-1}>
           Ссылка недействительна
         </h1>
         <p>Откройте последнее письмо регистрации или запросите новую ссылку.</p>
@@ -57,20 +57,23 @@ export function ConfirmRegistration({ token }: { token: string | null }) {
   if (state === 'confirmed') {
     return (
       <>
-        <h1 id="registration-heading" ref={heading} tabIndex={-1}>
+        <h1 id="account-heading" ref={heading} tabIndex={-1}>
           Регистрация завершена
         </h1>
         <p>
           Ваш email подтверждён. Для входа используйте свой email и новый
           пароль.
         </p>
+        <Button type="primary" href="/login" block>
+          Войти в дневник
+        </Button>
       </>
     );
   }
 
   return (
     <>
-      <h1 id="registration-heading">Задайте пароль</h1>
+      <h1 id="account-heading">Задайте пароль</h1>
       <p className={styles.hint} id="password-hint">
         Не короче 6 символов, подойдут и одни цифры.
       </p>

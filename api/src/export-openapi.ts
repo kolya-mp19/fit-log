@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { configureHttpApp } from './app-http.js';
 import { AppModule } from './app.module.js';
+import { accessCookie } from './modules/accounts/presentation/login.controller.js';
 
 const app = await NestFactory.create(AppModule, {
   preview: true,
@@ -12,7 +13,10 @@ const app = await NestFactory.create(AppModule, {
 
 try {
   configureHttpApp(app);
-  const config = new DocumentBuilder().setTitle('Fit Log API').build();
+  const config = new DocumentBuilder()
+    .setTitle('Fit Log API')
+    .addCookieAuth(accessCookie)
+    .build();
   const document = SwaggerModule.createDocument(app, config);
   await writeFile(
     new URL('./openapi.json', import.meta.url),

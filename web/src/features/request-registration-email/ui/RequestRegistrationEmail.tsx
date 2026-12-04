@@ -60,7 +60,7 @@ export function RequestRegistrationEmail() {
   if (showInbox) {
     return (
       <>
-        <h1 id="registration-heading" ref={heading} tabIndex={-1}>
+        <h1 id="account-heading" ref={heading} tabIndex={-1}>
           Проверьте почту
         </h1>
         <p className={styles.lead}>
@@ -116,7 +116,7 @@ export function RequestRegistrationEmail() {
 
   return (
     <>
-      <h1 id="registration-heading">Регистрация</h1>
+      <h1 id="account-heading">Регистрация</h1>
       <p className={styles.lead}>
         Укажите email. На него придёт ссылка, по которой вы зададите пароль.
       </p>
@@ -167,6 +167,9 @@ export function RequestRegistrationEmail() {
           Получить ссылку
         </Button>
       </form>
+      <Button type="link" href="/login">
+        Уже есть аккаунт? Войти
+      </Button>
     </>
   );
 }
