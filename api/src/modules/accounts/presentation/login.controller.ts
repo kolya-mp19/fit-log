@@ -39,6 +39,10 @@ import { loginSchema } from '../validation/login.schema.js';
 export const webOriginToken = Symbol('webOrigin');
 export const accessCookie = 'fit_log_access';
 export const refreshCookie = 'fit_log_refresh';
+const sessionCookiePaths = {
+  [accessCookie]: '/api',
+  [refreshCookie]: '/api/auth/refresh',
+} as const;
 const unauthorizedSchema = z.object({ code: z.literal('UNAUTHORIZED') });
 const forbiddenSchema = z.object({ code: z.literal('FORBIDDEN') });
 
@@ -118,25 +122,44 @@ export class LoginController {
     this.setSessionCookies(response, tokens);
   }
 
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    description: 'Выход из текущего браузера. Требует Origin веб-интерфейса.',
+  })
+  @ApiNoContentResponse({ description: 'Обе cookies входа очищены.' })
+  @ApiForbiddenResponse({ standardSchema: forbiddenSchema })
+  logOut(
+    @Headers('origin') origin: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): void {
+    this.verifyOrigin(origin);
+    response.clearCookie(accessCookie, this.getCookieOptions(accessCookie));
+    response.clearCookie(refreshCookie, this.getCookieOptions(refreshCookie));
+  }
+
   private verifyOrigin(origin: string | undefined) {
     if (origin !== this.webOrigin.origin)
       throw new ForbiddenException({ code: 'FORBIDDEN' });
   }
 
-  private setSessionCookies(response: Response, tokens: AthleteTokens) {
-    const options = {
+  private getCookieOptions(name: keyof typeof sessionCookiePaths) {
+    return {
+      path: sessionCookiePaths[name],
       httpOnly: true,
       sameSite: 'lax',
       secure: this.webOrigin.protocol === 'https:',
     } as const;
+  }
+
+  private setSessionCookies(response: Response, tokens: AthleteTokens) {
     response.cookie(accessCookie, tokens.access.value, {
-      ...options,
-      path: '/api',
+      ...this.getCookieOptions(accessCookie),
       expires: tokens.access.expires,
     });
     response.cookie(refreshCookie, tokens.refresh.value, {
-      ...options,
-      path: '/api/auth/refresh',
+      ...this.getCookieOptions(refreshCookie),
       expires: tokens.refresh.expires,
     });
   }

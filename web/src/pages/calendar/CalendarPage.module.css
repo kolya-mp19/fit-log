@@ -12,6 +12,7 @@
   white-space: nowrap;
 }
 .email {
+  margin-inline-start: auto;
   color: var(--steel);
   overflow-wrap: anywhere;
 }

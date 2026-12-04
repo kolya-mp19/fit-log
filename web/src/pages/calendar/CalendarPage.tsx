@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
+import { LogOutButton } from '../../features/log-out';
 import { Button, Calendar } from '../../shared/ui-kit';
 import { getCurrentAthlete } from './api/get-current-athlete';
 import { CalendarLoading } from './CalendarLoading';
@@ -30,7 +31,17 @@ export default function CalendarPage() {
       }
     }
     void checkSession();
-    return () => controller.abort();
+    function recheckRestoredPage(event: PageTransitionEvent) {
+      if (event.persisted) {
+        setState({ status: 'loading' });
+        void checkSession();
+      }
+    }
+    window.addEventListener('pageshow', recheckRestoredPage);
+    return () => {
+      controller.abort();
+      window.removeEventListener('pageshow', recheckRestoredPage);
+    };
   }, []);
 
   if (state.status === 'loading') return <CalendarLoading />;
@@ -50,6 +61,7 @@ export default function CalendarPage() {
       <header className={styles.bar}>
         <span className={styles.wordmark}>Fit Log</span>
         <span className={styles.email}>{state.email}</span>
+        <LogOutButton />
       </header>
       <main className={styles.page}>
         <section aria-label="Календарь тренировок">

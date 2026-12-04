@@ -1,0 +1,10 @@
+.action {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+.error {
+  max-inline-size: 15rem;
+  color: var(--alert);
+  text-align: end;
+}

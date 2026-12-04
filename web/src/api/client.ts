@@ -3,6 +3,12 @@ import type { paths } from './contract';
 
 export const apiClient = createClient<paths>({ credentials: 'same-origin' });
 
+// Вкладки делят cookies: ответ на продление должен прийти до их очистки при выходе.
+export function updateSessionCookies<T>(request: () => Promise<T>): Promise<T> {
+  if (!navigator.locks) return request();
+  return navigator.locks.request('fit-log-session-cookies', request);
+}
+
 export async function requestWithSession<T extends { response: Response }>(
   request: () => Promise<T>,
   signal: AbortSignal,
@@ -10,7 +16,9 @@ export async function requestWithSession<T extends { response: Response }>(
   const result = await request();
   if (result.response.status !== 401) return result;
 
-  const { response } = await apiClient.POST('/api/auth/refresh', { signal });
+  const { response } = await updateSessionCookies(() =>
+    apiClient.POST('/api/auth/refresh', { signal }),
+  );
   if (response.status === 401) return result;
   if (!response.ok) throw new Error('Failed to refresh the athlete session');
   return request();
