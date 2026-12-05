@@ -4,6 +4,29 @@ import { createWorkoutSchema, editWorkoutSchema, monthSchema } from './workout.s
 describe('editing a workout', () => {
   const edit = { title: ' Вечер ', note: null };
 
+  it('accepts ordered sets and rejects values outside the stored numeric ranges', () => {
+    const change = {
+      isWarmup: false,
+      exerciseId: 9,
+      sets: [
+        { quantity: 8, weightKg: 32.5 },
+        { quantity: 1, weightKg: null },
+      ],
+    };
+    expect(editWorkoutSchema.parse({ ...edit, setChanges: [change] })).toMatchObject({ setChanges: [change] });
+
+    for (const set of [
+      { quantity: 0, weightKg: null },
+      { quantity: 1.5, weightKg: null },
+      { quantity: 2147483648, weightKg: null },
+      { quantity: 2, weightKg: -1 },
+      { quantity: 2, weightKg: 32.55 },
+      { quantity: 2, weightKg: 1000000000 },
+    ]) {
+      expect(editWorkoutSchema.safeParse({ ...edit, setChanges: [{ ...change, sets: [set] }] }).success).toBe(false);
+    }
+  });
+
   it('accepts ordered additions to both sections and rejects repeated or invalid ids within a section', () => {
     const addedExercises = { warmup: [2, 1], main: [1] };
     expect(editWorkoutSchema.parse({ ...edit, addedExercises }).addedExercises).toEqual(addedExercises);

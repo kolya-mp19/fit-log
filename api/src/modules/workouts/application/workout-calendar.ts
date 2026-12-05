@@ -1,5 +1,6 @@
 import type { NewWorkout, WorkoutEdit, WorkoutRepository } from './ports/workout-repository.js';
 import { planSectionAdditions } from '../domain/section-additions.js';
+import { validateSetChanges } from '../domain/workout-sets.js';
 
 export class WorkoutCalendar {
   constructor(private readonly workouts: WorkoutRepository) {}
@@ -18,27 +19,25 @@ export class WorkoutCalendar {
   edit(athleteId: number, id: number, edit: WorkoutEdit) {
     return this.workouts.editTransaction(async (tx) => {
       const workout = await tx.updateUnfinished(athleteId, id, edit);
-      const additions = edit.addedExercises;
-      if (!workout || !additions) {
-        return workout;
+      if (!workout) {
+        return null;
       }
 
+      const additions = edit.addedExercises ?? { warmup: [], main: [] };
       const requestedIds = [...additions.warmup, ...additions.main];
-      if (requestedIds.length === 0) {
-        return workout;
-      }
-
-      const active = await tx.catalog.listActiveExercises(requestedIds);
+      const active = requestedIds.length ? await tx.catalog.listActiveExercises(requestedIds) : [];
       const entries = [
         ...planSectionAdditions('warmup', additions.warmup, workout.exercises, active),
         ...planSectionAdditions('main', additions.main, workout.exercises, active),
       ];
 
-      if (!entries.length) {
+      const changes = edit.setChanges ?? [];
+      if (!entries.length && !changes.length) {
         return workout;
       }
 
-      return tx.appendExercises(id, entries);
+      validateSetChanges(changes, [...workout.exercises, ...entries]);
+      return tx.saveExercises(id, entries, changes);
     });
   }
 

@@ -1419,6 +1419,10 @@ export interface operations {
                                 id: number;
                                 isArchived: boolean;
                             };
+                            sets: {
+                                quantity: number;
+                                weightKg: number | null;
+                            }[];
                         }[];
                         availableExercises: {
                             name: string;
@@ -1515,6 +1519,14 @@ export interface operations {
                         warmup: number[];
                         main: number[];
                     };
+                    setChanges?: {
+                        isWarmup: boolean;
+                        exerciseId: number;
+                        sets: {
+                            quantity: number;
+                            weightKg: number | null;
+                        }[];
+                    }[];
                 };
             };
         };
@@ -1543,6 +1555,10 @@ export interface operations {
                                 id: number;
                                 isArchived: boolean;
                             };
+                            sets: {
+                                quantity: number;
+                                weightKg: number | null;
+                            }[];
                         }[];
                     };
                 };

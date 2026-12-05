@@ -1,9 +1,11 @@
 import type { CatalogExercise } from '../../exercise-catalog/index.js';
+import type { WorkoutSet } from './workout-sets.js';
 
 export interface WorkoutEntry {
   isWarmup: boolean;
   position: number;
   exercise: CatalogExercise;
+  sets: WorkoutSet[];
 }
 
 type Section = 'warmup' | 'main';
@@ -39,7 +41,7 @@ export function planSectionAdditions(section: Section, ids: number[], saved: Wor
       throw new InvalidExerciseAddition(section, index, 'WARMUP_ONLY');
     }
 
-    newEntries.push({ exercise, isWarmup, position });
+    newEntries.push({ exercise, isWarmup, position, sets: [] });
     position++;
   }
 

@@ -15,12 +15,28 @@ const detailsFields = {
   note: true,
   exercises: {
     orderBy: [{ isWarmup: 'desc' }, { position: 'asc' }],
-    select: { isWarmup: true, position: true, exercise: { select: catalogFields } },
+    select: {
+      isWarmup: true,
+      position: true,
+      exercise: { select: catalogFields },
+      sets: { orderBy: { position: 'asc' }, select: { quantity: true, weightKg: true } },
+    },
   },
 } satisfies Prisma.WorkoutSessionSelect;
 
 function toCalendarWorkout<T extends { date: Date }>({ date, ...row }: T) {
   return { ...row, date: date.toISOString().slice(0, 10) };
+}
+
+function toWorkoutDetails(row: Prisma.WorkoutSessionGetPayload<{ select: typeof detailsFields }>) {
+  const { exercises, ...workout } = row;
+  return {
+    ...toCalendarWorkout(workout),
+    exercises: exercises.map(({ sets, ...entry }) => ({
+      ...entry,
+      sets: sets.map(({ quantity, weightKg }) => ({ quantity, weightKg: weightKg?.toNumber() ?? null })),
+    })),
+  };
 }
 
 async function findOwnedWorkout(db: Prisma.TransactionClient, athleteId: number, id: number) {
@@ -29,7 +45,7 @@ async function findOwnedWorkout(db: Prisma.TransactionClient, athleteId: number,
     select: detailsFields,
   });
 
-  return row ? toCalendarWorkout(row) : null;
+  return row ? toWorkoutDetails(row) : null;
 }
 
 export class PrismaWorkoutRepository implements WorkoutRepository {
@@ -63,15 +79,32 @@ export class PrismaWorkoutRepository implements WorkoutRepository {
           return findOwnedWorkout(db, athleteId, id);
         },
         catalog: this.createCatalogReader(db),
-        async appendExercises(workoutId, entries) {
-          const data = entries.map(({ exercise, position, isWarmup }) => ({ exerciseId: exercise.id, position, isWarmup }));
-          const workout = await db.workoutSession.update({
-            where: { id: workoutId },
-            data: { exercises: { createMany: { data } } },
-            select: detailsFields,
-          });
+        async saveExercises(workoutId, additions, changes) {
+          if (additions.length) {
+            const data = additions.map(({ exercise, position, isWarmup }) => ({
+              workoutId,
+              exerciseId: exercise.id,
+              position,
+              isWarmup,
+            }));
+            await db.workoutExerciseEntry.createMany({ data });
+          }
 
-          return toCalendarWorkout(workout);
+          for (const { exerciseId, isWarmup, sets } of changes) {
+            const entry = await db.workoutExerciseEntry.update({
+              where: { workoutId_isWarmup_exerciseId: { workoutId, isWarmup, exerciseId } },
+              data: { sets: { deleteMany: {} } },
+              select: { id: true },
+            });
+
+            if (sets.length) {
+              const data = sets.map((set, position) => ({ ...set, position, exerciseEntryId: entry.id }));
+              await db.workoutSet.createMany({ data });
+            }
+          }
+
+          const workout = await db.workoutSession.findUniqueOrThrow({ where: { id: workoutId }, select: detailsFields });
+          return toWorkoutDetails(workout);
         },
       }),
     );

@@ -28,6 +28,7 @@ import { badRequestSchema, validationErrorSchema } from '../../../app-http.js';
 import { AthleteHttpAccess } from '../../../http/athlete-http-access.js';
 import { WorkoutCalendar } from '../application/workout-calendar.js';
 import { InvalidExerciseAddition } from '../domain/section-additions.js';
+import { InvalidSetChange } from '../domain/workout-sets.js';
 import {
   createWorkoutSchema,
   editWorkoutSchema,
@@ -156,6 +157,14 @@ export class WorkoutsController {
 
       return result;
     } catch (error) {
+      if (error instanceof InvalidSetChange) {
+        const field = error.setIndex === undefined ? ['exerciseId'] : ['sets', error.setIndex, 'weightKg'];
+        throw new BadRequestException({
+          code: 'VALIDATION_ERROR',
+          fieldErrors: [{ path: ['setChanges', error.changeIndex, ...field], code: error.reason }],
+        });
+      }
+
       if (error instanceof InvalidExerciseAddition) {
         throw new BadRequestException({
           code: 'VALIDATION_ERROR',

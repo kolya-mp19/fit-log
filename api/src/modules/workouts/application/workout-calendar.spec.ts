@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { WorkoutCalendar } from './workout-calendar.js';
 import type { WorkoutEditTransaction } from './ports/workout-repository.js';
 import type { WorkoutEntry } from '../domain/section-additions.js';
+import type { SetChange } from '../domain/workout-sets.js';
 
 const plank = { id: 4, name: 'Планка', unit: 'SECONDS', weightPerSide: false, isBodyweight: true, isArchived: false } as const;
 const press = { ...plank, id: 9, name: 'Жим лёжа', unit: 'REPETITIONS', isBodyweight: false } as const;
@@ -12,7 +13,7 @@ const savedWorkout = {
   isCompleted: false,
   title: 'Вечер',
   note: null,
-  exercises: [{ isWarmup: false, position: 7, exercise: archived }],
+  exercises: [{ isWarmup: false, position: 7, exercise: archived, sets: [] }],
 };
 
 function editingCalendar() {
@@ -25,9 +26,12 @@ function editingCalendar() {
   const tx = {
     updateUnfinished: vi.fn(async () => readWorkout()),
     catalog,
-    appendExercises: vi.fn(async (id: number, entries: WorkoutEntry[]) => {
+    saveExercises: vi.fn(async (id: number, entries: WorkoutEntry[], changes: SetChange[]) => {
       if (id === savedWorkout.id) {
-        exercises = [...exercises, ...entries];
+        exercises = [...exercises, ...entries].map((entry) => {
+          const change = changes.find((item) => item.isWarmup === entry.isWarmup && item.exerciseId === entry.exercise.id);
+          return change ? { ...entry, sets: change.sets } : entry;
+        });
       }
       return readWorkout();
     }),
@@ -50,10 +54,10 @@ it('appends exercises in selection order, preserves archived rows and allows rep
     addedExercises: { warmup: [4, 9], main: [9] },
   });
   expect(updated?.exercises).toEqual([
-    { isWarmup: true, position: 0, exercise: plank },
-    { isWarmup: true, position: 1, exercise: press },
+    { isWarmup: true, position: 0, exercise: plank, sets: [] },
+    { isWarmup: true, position: 1, exercise: press, sets: [] },
     ...savedWorkout.exercises,
-    { isWarmup: false, position: 8, exercise: press },
+    { isWarmup: false, position: 8, exercise: press, sets: [] },
   ]);
   expect((await calendar.findOwned(23, 5))?.exercises).toEqual(updated?.exercises);
 });
@@ -70,14 +74,14 @@ it.each([
       addedExercises: { warmup: [4], main: [9, id] },
     }),
   ).rejects.toMatchObject({ section: 'main', index: 1, reason });
-  expect(tx.appendExercises).not.toHaveBeenCalled();
+  expect(tx.saveExercises).not.toHaveBeenCalled();
 });
 
 it('preserves a previously saved entry on retry, even after archival', async () => {
   const { calendar, tx } = editingCalendar();
   const result = await calendar.edit(23, 5, { title: 'Вечер', note: null, addedExercises: { warmup: [], main: [12] } });
   expect(result?.exercises).toEqual(savedWorkout.exercises);
-  expect(tx.appendExercises).not.toHaveBeenCalled();
+  expect(tx.saveExercises).not.toHaveBeenCalled();
 });
 
 it('returns the saved title and note of the owner’s workout', async () => {
@@ -94,7 +98,7 @@ it('returns the saved title and note of the owner’s workout', async () => {
     create: vi.fn(),
     findOwned: vi.fn(),
     catalog: { listActiveExercises: vi.fn() },
-    editTransaction: (run) => run({ updateUnfinished, catalog: { listActiveExercises: vi.fn() }, appendExercises: vi.fn() }),
+    editTransaction: (run) => run({ updateUnfinished, catalog: { listActiveExercises: vi.fn() }, saveExercises: vi.fn() }),
   });
 
   expect(await calendar.edit(23, 5, { title: 'Вечер', note: 'Легко' })).toEqual({
@@ -104,6 +108,44 @@ it('returns the saved title and note of the owner’s workout', async () => {
     title: 'Вечер',
     note: 'Легко',
     exercises: [],
+  });
+});
+
+it('replaces only the edited set list, including on retry and when clearing the last set', async () => {
+  const { calendar } = editingCalendar();
+  const edit = { title: 'Жим', note: null };
+  const planned = {
+    isWarmup: false,
+    exerciseId: 9,
+    sets: [
+      { quantity: 8, weightKg: 30 },
+      { quantity: 10, weightKg: null },
+    ],
+  };
+  const warmup = { ...planned, isWarmup: true, sets: [{ quantity: 12, weightKg: null }] };
+  await calendar.edit(23, 5, { ...edit, addedExercises: { warmup: [9], main: [9] }, setChanges: [warmup, planned] });
+  const actual = { ...planned, sets: [{ quantity: 6, weightKg: 32.5 }] };
+  await calendar.edit(23, 5, { ...edit, setChanges: [actual] });
+  await calendar.edit(23, 5, { ...edit, setChanges: [actual] });
+  const reopened = await calendar.findOwned(23, 5);
+  expect(reopened?.exercises.map((entry) => entry.sets)).toEqual([warmup.sets, [], actual.sets]);
+
+  const cleared = await calendar.edit(23, 5, { ...edit, setChanges: [{ ...actual, sets: [] }] });
+  expect(cleared?.exercises.map((entry) => entry.sets)).toEqual([warmup.sets, [], []]);
+});
+
+it('checks zero weight against the catalog and rejects sets for an absent exercise row', async () => {
+  const { calendar } = editingCalendar();
+  const edit = { title: 'Вечер', note: null };
+  const bodyweight = { isWarmup: true, exerciseId: 4, sets: [{ quantity: 30, weightKg: 0 }] };
+  const result = await calendar.edit(23, 5, { ...edit, addedExercises: { warmup: [4], main: [] }, setChanges: [bodyweight] });
+  expect(result?.exercises[0].sets).toEqual(bodyweight.sets);
+  await expect(
+    calendar.edit(23, 5, { ...edit, setChanges: [{ ...bodyweight, isWarmup: false, exerciseId: 12 }] }),
+  ).rejects.toMatchObject({ reason: 'POSITIVE_WEIGHT_REQUIRED', changeIndex: 0, setIndex: 0 });
+  await expect(calendar.edit(23, 5, { ...edit, setChanges: [{ ...bodyweight, isWarmup: false }] })).rejects.toMatchObject({
+    reason: 'ENTRY_NOT_FOUND',
+    changeIndex: 0,
   });
 });
 

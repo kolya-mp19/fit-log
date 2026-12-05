@@ -1,5 +1,6 @@
 import type { ActiveExerciseReader } from '../../../exercise-catalog/index.js';
 import type { WorkoutEntry } from '../../domain/section-additions.js';
+import type { SetChange } from '../../domain/workout-sets.js';
 
 export interface NewWorkout {
   date: string;
@@ -13,6 +14,7 @@ export interface WorkoutEdit {
   title: string;
   note: string | null;
   addedExercises?: { warmup: number[]; main: number[] };
+  setChanges?: SetChange[];
 }
 
 export interface WorkoutDetails extends CalendarWorkout {
@@ -23,7 +25,7 @@ export interface WorkoutDetails extends CalendarWorkout {
 export interface WorkoutEditTransaction {
   updateUnfinished(athleteId: number, id: number, edit: WorkoutEdit): Promise<WorkoutDetails | null>;
   catalog: ActiveExerciseReader;
-  appendExercises(workoutId: number, entries: WorkoutEntry[]): Promise<WorkoutDetails>;
+  saveExercises(workoutId: number, additions: WorkoutEntry[], changes: SetChange[]): Promise<WorkoutDetails>;
 }
 
 export interface WorkoutRepository {

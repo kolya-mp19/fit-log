@@ -8,6 +8,7 @@ import {
   type WorkoutDetails,
 } from '../api/workout-details';
 import { ExerciseSection } from './ExerciseSection';
+import { prepareSetChanges, type EntryDraft, type SetErrors } from '../model/set-drafts';
 
 type EditWorkoutFormProps = {
   athleteId: number;
@@ -22,11 +23,16 @@ export function EditWorkoutForm({ athleteId, workout, saving, onSavingChange, on
   const [note, setNote] = useState(workout.note ?? '');
   const [addedExercises, setAddedExercises] = useState<SectionAdditions>({ warmup: [], main: [] });
   const [unavailableIds, setUnavailableIds] = useState<number[]>([]);
+  const [drafts, setDrafts] = useState<EntryDraft[]>([]);
+  const [showSetErrors, setShowSetErrors] = useState(false);
+  const [serverSetErrors, setServerSetErrors] = useState<SetErrors>({});
   const [status, setStatus] = useState<'ready' | 'invalid-title' | 'failed' | ExerciseError>('ready');
 
   const invalidTitle = status === 'invalid-title';
   const hasAdditions = addedExercises.warmup.length > 0 || addedExercises.main.length > 0;
-  const changed = title !== workout.title || note !== (workout.note ?? '') || hasAdditions;
+  const { changes, errors } = prepareSetChanges(drafts, workout.exercises);
+  const invalidSets = Object.keys(errors).length > 0;
+  const changed = title !== workout.title || note !== (workout.note ?? '') || hasAdditions || changes.length > 0 || invalidSets;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,8 +41,13 @@ export function EditWorkoutForm({ athleteId, workout, saving, onSavingChange, on
       return;
     }
 
+    setShowSetErrors(true);
     if (!title.trim()) {
       setStatus('invalid-title');
+      return;
+    }
+
+    if (invalidSets) {
       return;
     }
 
@@ -48,6 +59,7 @@ export function EditWorkoutForm({ athleteId, workout, saving, onSavingChange, on
         title,
         note: note || null,
         addedExercises,
+        setChanges: changes,
       });
 
       if (result === 'signed-out') {
@@ -56,6 +68,14 @@ export function EditWorkoutForm({ athleteId, workout, saving, onSavingChange, on
         window.location.reload();
       } else if (typeof result === 'string') {
         setStatus(result);
+      } else if ('setIndex' in result) {
+        const draft = drafts.find((entry) => entry.exercise.id === result.exerciseId && entry.isWarmup === result.isWarmup);
+        const key = draft?.sets[result.setIndex]?.key;
+        if (key) {
+          setServerSetErrors({ [key]: { [result.setField]: 'Проверьте значение подхода.' } });
+        } else {
+          setStatus('failed');
+        }
       } else if ('section' in result) {
         const { exerciseId, code } = result;
         if (code === 'EXERCISE_UNAVAILABLE' && exerciseId !== undefined) {
@@ -108,9 +128,23 @@ export function EditWorkoutForm({ athleteId, workout, saving, onSavingChange, on
             ids: addedExercises[section],
             unavailableIds,
             saving,
+            drafts,
+            setErrors: { ...serverSetErrors, ...(showSetErrors ? errors : {}) },
+            onSetsChange: (exercise, sets) => {
+              const isWarmup = section === 'warmup';
+              setDrafts((current) => [
+                ...current.filter((item) => item.isWarmup !== isWarmup || item.exercise.id !== exercise.id),
+                { exercise, isWarmup, sets },
+              ]);
+              setServerSetErrors({});
+            },
             error: typeof status === 'object' && status.section === section ? status : undefined,
             onChange: (ids) => {
               setAddedExercises((current) => ({ ...current, [section]: ids }));
+              const removedIds = addedExercises[section].filter((id) => !ids.includes(id));
+              setDrafts((current) =>
+                current.filter((entry) => entry.isWarmup !== (section === 'warmup') || !removedIds.includes(entry.exercise.id)),
+              );
               if (typeof status === 'object' && status.section === section) {
                 setStatus('ready');
               }
