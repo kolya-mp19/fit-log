@@ -9,7 +9,6 @@ export interface CalendarWorkout extends NewWorkout {
 export interface WorkoutEdit {
   title: string;
   note: string | null;
-  version: number;
 }
 export type WorkoutDetails = CalendarWorkout & WorkoutEdit;
 export interface WorkoutRepository {

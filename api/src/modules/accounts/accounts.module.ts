@@ -43,11 +43,9 @@ import { webOriginToken } from '../../http/web-origin.js';
     },
     {
       provide: RefreshSession,
-      inject: [PrismaLoginRepository, AthleteSession],
-      useFactory: (
-        repository: PrismaLoginRepository,
-        session: AthleteSession,
-      ) => new RefreshSession(repository, session, () => new Date()),
+      inject: [AthleteSession],
+      useFactory: (session: AthleteSession) =>
+        new RefreshSession(session, () => new Date()),
     },
     {
       provide: LogIn,

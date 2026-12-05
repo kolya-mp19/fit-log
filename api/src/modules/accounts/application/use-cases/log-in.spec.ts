@@ -14,7 +14,6 @@ function setup() {
     id: 1,
     email: 'athlete@example.org',
     passwordHash: 'stored-hash',
-    passwordVersion: 3,
   };
   const repository: LoginRepository = {
     async findConfirmedCredentials(email) {
@@ -59,7 +58,7 @@ describe('athlete login', () => {
     expect(issue).not.toHaveBeenCalled();
     await expect(attempt('correct')).resolves.toEqual(tokens);
     expect(issue).toHaveBeenCalledWith(
-      { id: 1, email: 'athlete@example.org', passwordVersion: 3 },
+      { id: 1, email: 'athlete@example.org' },
       {
         issuedAt: Date.UTC(2026, 0, 1) / 1000,
         accessExpiresAt: Date.UTC(2026, 0, 1, 0, 15) / 1000,

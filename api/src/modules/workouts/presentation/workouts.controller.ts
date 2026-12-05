@@ -124,9 +124,6 @@ export class WorkoutsController {
   @ApiOkResponse({ standardSchema: workoutDetailsSchema })
   @ApiForbiddenResponse(writeForbiddenResponse)
   @ApiNotFoundResponse(missingWorkoutResponse)
-  @ApiConflictResponse({
-    standardSchema: z.object({ code: z.literal('WORKOUT_EDIT_CONFLICT') }),
-  })
   async edit(
     @Param('athleteId') athleteId: string,
     @Param('workoutId', { schema: workoutIdSchema }) workoutId: number,
@@ -138,9 +135,7 @@ export class WorkoutsController {
     this.access.verifyOrigin(origin);
     const ownerId = await this.access.requireDiaryOwner(cookies, athleteId);
     const result = await this.calendar.edit(ownerId, workoutId, body);
-    if (result === 'not-found') throw new NotFoundException(missingWorkout);
-    if (result === 'conflict')
-      throw new ConflictException({ code: 'WORKOUT_EDIT_CONFLICT' });
+    if (!result) throw new NotFoundException(missingWorkout);
     return result;
   }
 }

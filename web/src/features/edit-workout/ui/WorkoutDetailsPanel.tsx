@@ -69,7 +69,6 @@ export function WorkoutDetailsPanel({
     <EditWorkoutForm
       athleteId={athleteId}
       workout={workout}
-      onReload={reload}
       saving={saving}
       onSavingChange={onSavingChange}
       onSaved={onSaved}

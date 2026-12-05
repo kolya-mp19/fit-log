@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { onSessionChanged } from '../../api/session-changes';
 import { LogOutButton } from '../../features/log-out';
 import { Button, useErrorToast } from '../../shared/ui-kit';
 import { getCurrentAthlete } from './api/get-current-athlete';
@@ -39,9 +38,7 @@ export default function CalendarPage() {
       }
     }
     window.addEventListener('pageshow', recheckRestoredPage);
-    const unsubscribe = onSessionChanged(() => window.location.reload());
     return () => {
-      unsubscribe();
       controller.abort();
       window.removeEventListener('pageshow', recheckRestoredPage);
     };

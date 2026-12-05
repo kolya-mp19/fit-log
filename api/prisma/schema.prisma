@@ -15,8 +15,6 @@ model Account {
   id                Int                @id @default(autoincrement())
   normalizedEmail   String             @unique
   passwordHash      String?
-  /// Сброс пароля увеличивает версию и отменяет продление прежних сессий.
-  passwordVersion   Int                @default(0)
   emailConfirmedAt  DateTime?          @db.Timestamptz(3)
   /// При регистрации аккаунт и счётчик создаются одной транзакцией.
   loginAttemptState LoginAttemptState?
@@ -74,7 +72,6 @@ model WorkoutSession {
   date        DateTime               @db.Date
   title       String
   note        String?
-  version     Int                    @default(1)
   isCompleted Boolean                @default(false)
   exercises   WorkoutExerciseEntry[]
 

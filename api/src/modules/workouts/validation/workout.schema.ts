@@ -18,10 +18,9 @@ export const workoutIdSchema = z.coerce
   .int()
   .positive()
   .max(2147483647);
-const version = z.int32().positive();
 const note = z.string().nullable();
 
 export const editWorkoutSchema = createWorkoutSchema
   .pick({ title: true })
-  .extend({ note, version });
-export const workoutDetailsSchema = workoutSchema.extend({ note, version });
+  .extend({ note });
+export const workoutDetailsSchema = workoutSchema.extend({ note });

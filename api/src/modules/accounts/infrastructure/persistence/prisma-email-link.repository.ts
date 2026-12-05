@@ -1,5 +1,4 @@
 import { PrismaPasswordTransaction } from './prisma-password-transaction.js';
-import { lockAccount } from './lock-account.js';
 import type {
   PasswordByLinkRepository,
   PasswordLinkPurpose,
@@ -54,9 +53,12 @@ export class PrismaEmailLinkRepository
         });
       }
       const isReset = action === 'password-reset';
-      const account = await lockAccount(tx, {
-        normalizedEmail: email,
-        emailConfirmedAt: isReset ? { not: null } : null,
+      const account = await tx.account.findUnique({
+        where: {
+          normalizedEmail: email,
+          emailConfirmedAt: isReset ? { not: null } : null,
+        },
+        select: { id: true },
       });
       if (!account) return false;
 

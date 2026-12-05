@@ -12,7 +12,7 @@ const calendarFields = {
   isCompleted: true,
 } as const;
 
-const detailsFields = { ...calendarFields, note: true, version: true } as const;
+const detailsFields = { ...calendarFields, note: true } as const;
 
 function toCalendarWorkout<T extends { date: Date }>({ date, ...row }: T) {
   return { ...row, date: date.toISOString().slice(0, 10) };
@@ -31,11 +31,10 @@ export class PrismaWorkoutRepository implements WorkoutRepository {
 
   async updateUnfinished(athleteId: number, id: number, edit: WorkoutEdit) {
     const [row] = await this.prisma.workoutSession.updateManyAndReturn({
-      where: { id, athleteId, isCompleted: false, version: edit.version },
+      where: { id, athleteId, isCompleted: false },
       data: {
         title: edit.title,
         note: edit.note || null,
-        version: { increment: 1 },
       },
       select: detailsFields,
     });

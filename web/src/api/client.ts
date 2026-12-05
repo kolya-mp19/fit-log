@@ -3,7 +3,7 @@ import type { paths } from './contract';
 
 export const apiClient = createClient<paths>({ credentials: 'same-origin' });
 
-// Вкладки делят cookies: ответ на продление должен прийти до их очистки при выходе.
+// Продление и выход меняют одни cookies. Поздний ответ на продление может отменить выход.
 export function updateSessionCookies<T>(request: () => Promise<T>): Promise<T> {
   if (!navigator.locks) return request();
   return navigator.locks.request('fit-log-session-cookies', request);

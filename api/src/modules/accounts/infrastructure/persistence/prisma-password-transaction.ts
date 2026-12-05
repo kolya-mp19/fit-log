@@ -3,38 +3,26 @@ import type {
   PasswordLinkPurpose,
   PasswordTransaction,
 } from '../../application/ports/password-by-link.js';
-import { lockAccount } from './lock-account.js';
 
 export class PrismaPasswordTransaction implements PasswordTransaction {
   constructor(private readonly tx: Prisma.TransactionClient) {}
 
   async consumeActiveLink(tokenHash: string, purpose: PasswordLinkPurpose) {
-    const link = await this.tx.emailLink.findUnique({
-      where: { tokenHash, purpose },
-      select: { accountId: true },
-    });
-    if (!link) return null;
-    const isReset = purpose === 'PASSWORD_RESET';
-    const account = await lockAccount(this.tx, {
-      id: link.accountId,
-      emailConfirmedAt: isReset ? { not: null } : null,
-    });
-    if (!account) return null;
-
-    // The link may have expired or been replaced while waiting for the account.
     const usedAt = new Date();
-    const usedLinks = await this.tx.emailLink.updateMany({
+    const [link] = await this.tx.emailLink.updateManyAndReturn({
       where: {
-        accountId: account.id,
+        account: {
+          emailConfirmedAt: purpose === 'PASSWORD_RESET' ? { not: null } : null,
+        },
         purpose,
         tokenHash,
         usedAt: null,
         expiresAt: { gt: usedAt },
       },
       data: { usedAt },
+      select: { accountId: true },
     });
-    if (usedLinks.count === 0) return null;
-    return { accountId: account.id, usedAt };
+    return link ? { accountId: link.accountId, usedAt } : null;
   }
 
   async confirmRegistration(
@@ -51,7 +39,7 @@ export class PrismaPasswordTransaction implements PasswordTransaction {
   async resetPassword(accountId: number, passwordHash: string) {
     await this.tx.account.update({
       where: { id: accountId },
-      data: { passwordHash, passwordVersion: { increment: 1 } },
+      data: { passwordHash },
     });
   }
 }

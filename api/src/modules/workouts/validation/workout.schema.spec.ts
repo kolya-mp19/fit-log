@@ -6,22 +6,18 @@ import {
 } from './workout.schema.js';
 
 describe('editing a workout', () => {
-  const edit = { title: ' Вечер ', note: null, version: 1 };
+  const edit = { title: ' Вечер ', note: null };
   it('accepts a cleared note and trims the title', () => {
     expect(editWorkoutSchema.parse(edit)).toEqual({ ...edit, title: 'Вечер' });
   });
-  it.each([
-    { title: ' ' },
-    { note: 123 },
-    { note: undefined },
-    { version: 0 },
-    { version: 1.5 },
-    { version: undefined },
-  ])('rejects invalid changes %o', (change) => {
-    expect(editWorkoutSchema.safeParse({ ...edit, ...change }).success).toBe(
-      false,
-    );
-  });
+  it.each([{ title: ' ' }, { note: 123 }, { note: undefined }])(
+    'rejects invalid changes %o',
+    (change) => {
+      expect(editWorkoutSchema.safeParse({ ...edit, ...change }).success).toBe(
+        false,
+      );
+    },
+  );
 });
 
 describe('workout input', () => {

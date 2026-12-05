@@ -32,9 +32,8 @@ export class LogIn {
       (current) => assessLoginAttempt(current, matches, this.now()),
     );
     if (outcome !== 'accepted') return outcome;
-    const { id, email: confirmedEmail, passwordVersion } = credentials;
     return this.session.issue(
-      { id, email: confirmedEmail, passwordVersion },
+      { id: credentials.id, email: credentials.email },
       calculateSessionLifetime(this.now()),
     );
   }

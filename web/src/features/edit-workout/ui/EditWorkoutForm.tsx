@@ -8,25 +8,23 @@ export function EditWorkoutForm({
   saving,
   onSavingChange,
   onSaved,
-  onReload,
 }: {
   athleteId: number;
   workout: WorkoutDetails;
   saving: boolean;
   onSavingChange: (saving: boolean) => void;
   onSaved: (updated: WorkoutDetails) => void;
-  onReload: () => void;
 }) {
   const [title, setTitle] = useState(workout.title);
   const [note, setNote] = useState(workout.note ?? '');
-  const [status, setStatus] = useState<
-    'ready' | 'invalid-title' | 'conflict' | 'failed'
-  >('ready');
+  const [status, setStatus] = useState<'ready' | 'invalid-title' | 'failed'>(
+    'ready',
+  );
   const invalidTitle = status === 'invalid-title';
   const changed = title !== workout.title || note !== (workout.note ?? '');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || status === 'conflict' || !changed) return;
+    if (saving || !changed) return;
     if (!title.trim()) {
       setStatus('invalid-title');
       return;
@@ -37,7 +35,6 @@ export function EditWorkoutForm({
       const result = await saveWorkout(athleteId, workout.id, {
         title,
         note: note || null,
-        version: workout.version,
       });
       if (result === 'signed-out') window.location.replace('/login');
       else if (result === 'athlete-changed') window.location.reload();
@@ -83,23 +80,14 @@ export function EditWorkoutForm({
       {status === 'failed' && (
         <p role="alert">Не удалось сохранить тренировку. Повторите попытку.</p>
       )}
-      {status === 'conflict' ? (
-        <>
-          <p role="alert">
-            Тренировка уже изменилась. Загрузите актуальную запись.
-          </p>
-          <Button onClick={onReload}>Загрузить актуальную запись</Button>
-        </>
-      ) : (
-        <Button
-          type="primary"
-          htmlType="submit"
-          disabled={!changed}
-          loading={saving}
-        >
-          Сохранить изменения
-        </Button>
-      )}
+      <Button
+        type="primary"
+        htmlType="submit"
+        disabled={!changed}
+        loading={saving}
+      >
+        Сохранить изменения
+      </Button>
     </StackedForm>
   );
 }

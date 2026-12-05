@@ -1,7 +1,7 @@
 import { errors, jwtVerify, SignJWT } from 'jose';
 import { z } from 'zod';
 import { AthleteSession } from '../../application/ports/athlete-session.js';
-import type { SessionAthlete } from '../../application/ports/login.js';
+import type { AthleteIdentity } from '../../application/ports/login.js';
 import type { SessionLifetime } from '../../domain/session-lifetime.js';
 
 const issuer = 'fit-log';
@@ -16,8 +16,6 @@ const sessionClaims = z.object({
     .pipe(z.int().positive()),
   email: z.string(),
   exp: z.int(),
-  // Sessions issued before password versioning belong to the initial version.
-  passwordVersion: z.int().nonnegative().default(0),
 });
 
 export class JwtAthleteSession extends AthleteSession {
@@ -30,13 +28,9 @@ export class JwtAthleteSession extends AthleteSession {
       throw new Error('JWT_SECRET must contain at least 32 bytes');
   }
 
-  async issue(athlete: SessionAthlete, lifetime: SessionLifetime) {
+  async issue(athlete: AthleteIdentity, lifetime: SessionLifetime) {
     const sign = async (audience: string, expiration: number) => {
-      const claims =
-        audience === refreshAudience
-          ? { email: athlete.email, passwordVersion: athlete.passwordVersion }
-          : { email: athlete.email };
-      const value = await new SignJWT(claims)
+      const value = await new SignJWT({ email: athlete.email })
         .setProtectedHeader({ alg: algorithm, typ: 'JWT' })
         .setIssuer(issuer)
         .setAudience(audience)
@@ -62,11 +56,7 @@ export class JwtAthleteSession extends AthleteSession {
     const claims = await this.verifyClaims(token, refreshAudience);
     return (
       claims && {
-        athlete: {
-          id: claims.sub,
-          email: claims.email,
-          passwordVersion: claims.passwordVersion,
-        },
+        athlete: { id: claims.sub, email: claims.email },
         expiresAt: claims.exp,
       }
     );

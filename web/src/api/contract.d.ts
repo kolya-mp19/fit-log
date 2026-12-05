@@ -1407,7 +1407,6 @@ export interface operations {
                         title: string;
                         isCompleted: boolean;
                         note: string | null;
-                        version: number;
                     };
                 };
             };
@@ -1490,7 +1489,6 @@ export interface operations {
                 "application/json": {
                     title: string;
                     note: string | null;
-                    version: number;
                 };
             };
         };
@@ -1507,7 +1505,6 @@ export interface operations {
                         title: string;
                         isCompleted: boolean;
                         note: string | null;
-                        version: number;
                     };
                 };
             };
@@ -1559,17 +1556,6 @@ export interface operations {
                     "application/json": {
                         /** @enum {string} */
                         code: "WORKOUT_NOT_FOUND";
-                    };
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        code: "WORKOUT_EDIT_CONFLICT";
                     };
                 };
             };

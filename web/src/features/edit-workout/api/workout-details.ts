@@ -44,7 +44,6 @@ export async function saveWorkout(
   if (data) return data;
   if (response.status === 401) return 'signed-out';
   if (error?.code === 'DIARY_OWNER_CHANGED') return 'athlete-changed';
-  if (error?.code === 'WORKOUT_EDIT_CONFLICT') return 'conflict';
   if (
     error?.code === 'VALIDATION_ERROR' &&
     error.fieldErrors.some((field) => field.path[0] === 'title')

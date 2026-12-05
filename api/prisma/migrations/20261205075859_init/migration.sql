@@ -1,3 +1,6 @@
+-- CreateSchema
+CREATE SCHEMA IF NOT EXISTS "public";
+
 -- CreateExtension
 CREATE EXTENSION IF NOT EXISTS "citext";
 
@@ -90,7 +93,7 @@ CREATE UNIQUE INDEX "Account_normalizedEmail_key" ON "Account"("normalizedEmail"
 CREATE UNIQUE INDEX "EmailLink_tokenHash_key" ON "EmailLink"("tokenHash");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "CatalogExercise_name_key" ON "CatalogExercise"("name");
+CREATE UNIQUE INDEX "CatalogExercise_active_name_key" ON "CatalogExercise"("name") WHERE ("isArchived" = false);
 
 -- CreateIndex
 CREATE UNIQUE INDEX "WorkoutSession_athleteId_date_key" ON "WorkoutSession"("athleteId", "date");

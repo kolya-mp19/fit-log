@@ -11,11 +11,8 @@ export class WorkoutCalendar {
     return this.workouts.findOwned(athleteId, id);
   }
 
-  async edit(athleteId: number, id: number, edit: WorkoutEdit) {
-    const updated = await this.workouts.updateUnfinished(athleteId, id, edit);
-    if (updated) return updated;
-    const owned = await this.workouts.findOwned(athleteId, id);
-    return owned ? ('conflict' as const) : ('not-found' as const);
+  edit(athleteId: number, id: number, edit: WorkoutEdit) {
+    return this.workouts.updateUnfinished(athleteId, id, edit);
   }
 
   listMonth(athleteId: number, month: string) {

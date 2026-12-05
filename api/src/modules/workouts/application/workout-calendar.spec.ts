@@ -2,14 +2,14 @@ import { expect, it, vi } from 'vitest';
 import { WorkoutCalendar } from './workout-calendar.js';
 import type { WorkoutRepository } from './ports/workout-repository.js';
 
-it('returns the saved title, note and new version of the owner’s workout', async () => {
+it('returns the saved title and note of the owner’s workout', async () => {
   const updateUnfinished: WorkoutRepository['updateUnfinished'] = async (
     athleteId,
     id,
     edit,
   ) => {
-    if (athleteId !== 23 || id !== 5 || edit.version !== 1) return null;
-    return { ...edit, id, date: '2026-12-04', isCompleted: false, version: 2 };
+    if (athleteId !== 23 || id !== 5) return null;
+    return { ...edit, id, date: '2026-12-04', isCompleted: false };
   };
   const calendar = new WorkoutCalendar({
     list: vi.fn(),
@@ -17,16 +17,15 @@ it('returns the saved title, note and new version of the owner’s workout', asy
     findOwned: vi.fn(),
     updateUnfinished,
   });
-  expect(
-    await calendar.edit(23, 5, { version: 1, title: 'Вечер', note: 'Легко' }),
-  ).toEqual({
-    id: 5,
-    date: '2026-12-04',
-    isCompleted: false,
-    version: 2,
-    title: 'Вечер',
-    note: 'Легко',
-  });
+  expect(await calendar.edit(23, 5, { title: 'Вечер', note: 'Легко' })).toEqual(
+    {
+      id: 5,
+      date: '2026-12-04',
+      isCompleted: false,
+      title: 'Вечер',
+      note: 'Легко',
+    },
+  );
 });
 
 it('loads only the signed-in athlete’s selected month across the year boundary', async () => {
@@ -50,21 +49,3 @@ it('loads only the signed-in athlete’s selected month across the year boundary
     new Date('2027-01-01'),
   );
 });
-
-it.each([
-  ['conflict', { id: 5 }],
-  ['not-found', null],
-])(
-  'reports %s when a conditional save misses',
-  async (outcome, ownedRecord) => {
-    const calendar = new WorkoutCalendar({
-      list: vi.fn(),
-      create: vi.fn(),
-      updateUnfinished: vi.fn().mockResolvedValue(null),
-      findOwned: vi.fn().mockResolvedValue(ownedRecord),
-    });
-    expect(
-      await calendar.edit(23, 5, { version: 1, title: 'Вечер', note: null }),
-    ).toBe(outcome);
-  },
-);
