@@ -2,6 +2,9 @@ import { apiClient, requestWithSession } from '../../../api/client';
 import type { operations } from '../../../api/contract';
 
 type WorkoutEdit = operations['WorkoutsController_edit']['requestBody']['content']['application/json'];
+export type SectionAdditions = NonNullable<WorkoutEdit['addedExercises']>;
+export type WorkoutDetails = operations['WorkoutsController_edit']['responses'][200]['content']['application/json'];
+export type ExerciseError = { section: keyof SectionAdditions; code: string; message: string; exerciseId?: number };
 const route = '/api/athletes/{athleteId}/workouts/{workoutId}';
 
 export async function loadWorkout(athleteId: number, workoutId: number, signal: AbortSignal) {
@@ -30,7 +33,7 @@ export async function loadWorkout(athleteId: number, workoutId: number, signal: 
   throw new Error('Failed to load workout');
 }
 
-export type WorkoutDetails = Exclude<Awaited<ReturnType<typeof loadWorkout>>, string>;
+export type WorkoutEditor = Exclude<Awaited<ReturnType<typeof loadWorkout>>, string>;
 
 export async function saveWorkout(athleteId: number, workoutId: number, edit: WorkoutEdit) {
   const { data, error, response } = await requestWithSession(() =>
@@ -52,8 +55,21 @@ export async function saveWorkout(athleteId: number, workoutId: number, edit: Wo
     return 'athlete-changed';
   }
 
-  if (error?.code === 'VALIDATION_ERROR' && error.fieldErrors.some((field) => field.path[0] === 'title')) {
-    return 'invalid-title';
+  if (error?.code === 'VALIDATION_ERROR') {
+    const [field] = error.fieldErrors;
+    const [key, section, index] = field?.path ?? [];
+    if (key === 'title') {
+      return 'invalid-title';
+    }
+
+    if (key === 'addedExercises' && (section === 'warmup' || section === 'main')) {
+      const exerciseId = typeof index === 'number' ? edit.addedExercises?.[section][index] : undefined;
+      const message =
+        field.code === 'WARMUP_ONLY'
+          ? 'Можно добавить только в разминку.'
+          : 'Упражнение недоступно. Уберите его из выбора и сохраните изменения.';
+      return { section, code: field.code, message, exerciseId } satisfies ExerciseError;
+    }
   }
 
   throw new Error('Failed to save workout');

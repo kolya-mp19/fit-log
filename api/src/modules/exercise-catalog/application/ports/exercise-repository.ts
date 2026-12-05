@@ -12,6 +12,10 @@ export interface CatalogExercise extends NewExercise {
   isArchived: boolean;
 }
 
+export interface ActiveExerciseReader {
+  listActiveExercises(ids?: number[]): Promise<CatalogExercise[]>;
+}
+
 export interface ExerciseRepository {
   list(): Promise<CatalogExercise[]>;
   archive(id: number): Promise<CatalogExercise | null>;

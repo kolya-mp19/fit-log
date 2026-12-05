@@ -1,10 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { Button, Input, StackedForm } from '../../../shared/ui-kit';
-import { saveWorkout, type WorkoutDetails } from '../api/workout-details';
+import {
+  saveWorkout,
+  type ExerciseError,
+  type SectionAdditions,
+  type WorkoutEditor,
+  type WorkoutDetails,
+} from '../api/workout-details';
+import { ExerciseSection } from './ExerciseSection';
 
 type EditWorkoutFormProps = {
   athleteId: number;
-  workout: WorkoutDetails;
+  workout: WorkoutEditor;
   saving: boolean;
   onSavingChange: (saving: boolean) => void;
   onSaved: (updated: WorkoutDetails) => void;
@@ -13,10 +20,13 @@ type EditWorkoutFormProps = {
 export function EditWorkoutForm({ athleteId, workout, saving, onSavingChange, onSaved }: EditWorkoutFormProps) {
   const [title, setTitle] = useState(workout.title);
   const [note, setNote] = useState(workout.note ?? '');
-  const [status, setStatus] = useState<'ready' | 'invalid-title' | 'failed'>('ready');
+  const [addedExercises, setAddedExercises] = useState<SectionAdditions>({ warmup: [], main: [] });
+  const [unavailableIds, setUnavailableIds] = useState<number[]>([]);
+  const [status, setStatus] = useState<'ready' | 'invalid-title' | 'failed' | ExerciseError>('ready');
 
   const invalidTitle = status === 'invalid-title';
-  const changed = title !== workout.title || note !== (workout.note ?? '');
+  const hasAdditions = addedExercises.warmup.length > 0 || addedExercises.main.length > 0;
+  const changed = title !== workout.title || note !== (workout.note ?? '') || hasAdditions;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,6 +47,7 @@ export function EditWorkoutForm({ athleteId, workout, saving, onSavingChange, on
       const result = await saveWorkout(athleteId, workout.id, {
         title,
         note: note || null,
+        addedExercises,
       });
 
       if (result === 'signed-out') {
@@ -44,6 +55,13 @@ export function EditWorkoutForm({ athleteId, workout, saving, onSavingChange, on
       } else if (result === 'athlete-changed') {
         window.location.reload();
       } else if (typeof result === 'string') {
+        setStatus(result);
+      } else if ('section' in result) {
+        const { exerciseId, code } = result;
+        if (code === 'EXERCISE_UNAVAILABLE' && exerciseId !== undefined) {
+          setUnavailableIds((current) => (current.includes(exerciseId) ? current : [...current, exerciseId]));
+        }
+
         setStatus(result);
       } else {
         onSaved(result);
@@ -80,6 +98,26 @@ export function EditWorkoutForm({ athleteId, workout, saving, onSavingChange, on
           Введите название тренировки.
         </p>
       )}
+
+      {(['warmup', 'main'] as const).map((section) => (
+        <ExerciseSection
+          key={section}
+          section={section}
+          workout={workout}
+          selection={{
+            ids: addedExercises[section],
+            unavailableIds,
+            saving,
+            error: typeof status === 'object' && status.section === section ? status : undefined,
+            onChange: (ids) => {
+              setAddedExercises((current) => ({ ...current, [section]: ids }));
+              if (typeof status === 'object' && status.section === section) {
+                setStatus('ready');
+              }
+            },
+          }}
+        />
+      ))}
 
       <label htmlFor="edit-workout-note">Заметка</label>
       <Input.TextArea

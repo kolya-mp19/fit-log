@@ -1,5 +1,7 @@
 import type { PrismaService } from '../../../database/prisma.service.js';
-import type { NewWorkout, WorkoutEdit, WorkoutRepository } from '../../application/ports/workout-repository.js';
+import type { Prisma } from '../../../../generated/prisma/client.js';
+import { catalogFields, type ActiveExerciseReader } from '../../../exercise-catalog/index.js';
+import type { NewWorkout, WorkoutEditTransaction, WorkoutRepository } from '../../application/ports/workout-repository.js';
 
 const calendarFields = {
   id: true,
@@ -8,35 +10,71 @@ const calendarFields = {
   isCompleted: true,
 } as const;
 
-const detailsFields = { ...calendarFields, note: true } as const;
+const detailsFields = {
+  ...calendarFields,
+  note: true,
+  exercises: {
+    orderBy: [{ isWarmup: 'desc' }, { position: 'asc' }],
+    select: { isWarmup: true, position: true, exercise: { select: catalogFields } },
+  },
+} satisfies Prisma.WorkoutSessionSelect;
 
 function toCalendarWorkout<T extends { date: Date }>({ date, ...row }: T) {
   return { ...row, date: date.toISOString().slice(0, 10) };
 }
 
+async function findOwnedWorkout(db: Prisma.TransactionClient, athleteId: number, id: number) {
+  const row = await db.workoutSession.findUnique({
+    where: { id, athleteId },
+    select: detailsFields,
+  });
+
+  return row ? toCalendarWorkout(row) : null;
+}
+
 export class PrismaWorkoutRepository implements WorkoutRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  readonly catalog: ActiveExerciseReader;
 
-  async findOwned(athleteId: number, id: number) {
-    const row = await this.prisma.workoutSession.findUnique({
-      where: { id, athleteId },
-      select: detailsFields,
-    });
-
-    return row ? toCalendarWorkout(row) : null;
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly createCatalogReader: (db: Prisma.TransactionClient) => ActiveExerciseReader,
+  ) {
+    this.catalog = createCatalogReader(prisma);
   }
 
-  async updateUnfinished(athleteId: number, id: number, edit: WorkoutEdit) {
-    const [row] = await this.prisma.workoutSession.updateManyAndReturn({
-      where: { id, athleteId, isCompleted: false },
-      data: {
-        title: edit.title,
-        note: edit.note || null,
-      },
-      select: detailsFields,
-    });
+  findOwned(athleteId: number, id: number) {
+    return findOwnedWorkout(this.prisma, athleteId, id);
+  }
 
-    return row ? toCalendarWorkout(row) : null;
+  editTransaction<T>(run: (tx: WorkoutEditTransaction) => Promise<T>) {
+    return this.prisma.$transaction((db) =>
+      run({
+        async updateUnfinished(athleteId, id, edit) {
+          // Запись родителя сериализует добавления до чтения последних позиций разделов.
+          const updated = await db.workoutSession.updateMany({
+            where: { id, athleteId, isCompleted: false },
+            data: { title: edit.title, note: edit.note || null },
+          });
+
+          if (!updated.count) {
+            return null;
+          }
+
+          return findOwnedWorkout(db, athleteId, id);
+        },
+        catalog: this.createCatalogReader(db),
+        async appendExercises(workoutId, entries) {
+          const data = entries.map(({ exercise, position, isWarmup }) => ({ exerciseId: exercise.id, position, isWarmup }));
+          const workout = await db.workoutSession.update({
+            where: { id: workoutId },
+            data: { exercises: { createMany: { data } } },
+            select: detailsFields,
+          });
+
+          return toCalendarWorkout(workout);
+        },
+      }),
+    );
   }
 
   async list(athleteId: number, start: Date, end: Date) {

@@ -1,11 +1,14 @@
 import { Module, type FactoryProvider } from '@nestjs/common';
 import { PrismaService } from './prisma.service.js';
 
-export function providePrismaRepository<T>(Repository: new (prisma: PrismaService) => T): FactoryProvider<T> {
+export function providePrismaRepository<T, Dependencies extends unknown[]>(
+  Repository: new (prisma: PrismaService, ...dependencies: Dependencies) => T,
+  ...dependencies: Dependencies
+): FactoryProvider<T> {
   return {
     provide: Repository,
     inject: [PrismaService],
-    useFactory: (prisma: PrismaService) => new Repository(prisma),
+    useFactory: (prisma: PrismaService) => new Repository(prisma, ...dependencies),
   };
 }
 

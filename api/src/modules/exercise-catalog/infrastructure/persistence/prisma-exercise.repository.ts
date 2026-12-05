@@ -1,7 +1,7 @@
-import type { PrismaService } from '../../../database/prisma.service.js';
-import type { ExerciseRepository, NewExercise } from '../../application/ports/exercise-repository.js';
+import type { Prisma } from '../../../../generated/prisma/client.js';
+import type { ActiveExerciseReader, ExerciseRepository, NewExercise } from '../../application/ports/exercise-repository.js';
 
-const catalogFields = {
+export const catalogFields = {
   id: true,
   name: true,
   unit: true,
@@ -10,8 +10,16 @@ const catalogFields = {
   isArchived: true,
 } as const;
 
-export class PrismaExerciseRepository implements ExerciseRepository {
-  constructor(private readonly prisma: PrismaService) {}
+export class PrismaExerciseRepository implements ExerciseRepository, ActiveExerciseReader {
+  constructor(private readonly prisma: Prisma.TransactionClient) {}
+
+  listActiveExercises(ids?: number[]) {
+    return this.prisma.catalogExercise.findMany({
+      where: { isArchived: false, id: ids ? { in: ids } : undefined },
+      select: catalogFields,
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    });
+  }
 
   list() {
     return this.prisma.catalogExercise.findMany({
@@ -39,4 +47,8 @@ export class PrismaExerciseRepository implements ExerciseRepository {
 
     return archived ?? null;
   }
+}
+
+export function createActiveExerciseReader(db: Prisma.TransactionClient): ActiveExerciseReader {
+  return new PrismaExerciseRepository(db);
 }

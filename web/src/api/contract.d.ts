@@ -1407,6 +1407,28 @@ export interface operations {
                         title: string;
                         isCompleted: boolean;
                         note: string | null;
+                        exercises: {
+                            isWarmup: boolean;
+                            position: number;
+                            exercise: {
+                                name: string;
+                                /** @enum {string} */
+                                unit: "REPETITIONS" | "SECONDS";
+                                weightPerSide: boolean;
+                                isBodyweight: boolean;
+                                id: number;
+                                isArchived: boolean;
+                            };
+                        }[];
+                        availableExercises: {
+                            name: string;
+                            /** @enum {string} */
+                            unit: "REPETITIONS" | "SECONDS";
+                            weightPerSide: boolean;
+                            isBodyweight: boolean;
+                            id: number;
+                            isArchived: boolean;
+                        }[];
                     };
                 };
             };
@@ -1489,6 +1511,10 @@ export interface operations {
                 "application/json": {
                     title: string;
                     note: string | null;
+                    addedExercises?: {
+                        warmup: number[];
+                        main: number[];
+                    };
                 };
             };
         };
@@ -1505,6 +1531,19 @@ export interface operations {
                         title: string;
                         isCompleted: boolean;
                         note: string | null;
+                        exercises: {
+                            isWarmup: boolean;
+                            position: number;
+                            exercise: {
+                                name: string;
+                                /** @enum {string} */
+                                unit: "REPETITIONS" | "SECONDS";
+                                weightPerSide: boolean;
+                                isBodyweight: boolean;
+                                id: number;
+                                isArchived: boolean;
+                            };
+                        }[];
                     };
                 };
             };

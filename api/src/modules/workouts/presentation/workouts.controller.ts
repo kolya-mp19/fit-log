@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   ConflictException,
   Controller,
@@ -26,11 +27,13 @@ import { z } from 'zod';
 import { badRequestSchema, validationErrorSchema } from '../../../app-http.js';
 import { AthleteHttpAccess } from '../../../http/athlete-http-access.js';
 import { WorkoutCalendar } from '../application/workout-calendar.js';
+import { InvalidExerciseAddition } from '../domain/section-additions.js';
 import {
   createWorkoutSchema,
   editWorkoutSchema,
   monthSchema,
   workoutDetailsSchema,
+  workoutEditorSchema,
   workoutIdSchema,
   workoutSchema,
 } from '../validation/workout.schema.js';
@@ -109,7 +112,7 @@ export class WorkoutsController {
 
   @Get(':workoutId')
   @Header('Cache-Control', 'no-store')
-  @ApiOkResponse({ standardSchema: workoutDetailsSchema })
+  @ApiOkResponse({ standardSchema: workoutEditorSchema })
   @ApiForbiddenResponse(ownerChangedResponse)
   @ApiNotFoundResponse(missingWorkoutResponse)
   async open(
@@ -144,12 +147,23 @@ export class WorkoutsController {
     this.access.verifyOrigin(origin);
     const ownerId = await this.access.requireDiaryOwner(cookies, athleteId);
 
-    const result = await this.calendar.edit(ownerId, workoutId, body);
+    try {
+      const result = await this.calendar.edit(ownerId, workoutId, body);
 
-    if (!result) {
-      throw new NotFoundException(missingWorkout);
+      if (!result) {
+        throw new NotFoundException(missingWorkout);
+      }
+
+      return result;
+    } catch (error) {
+      if (error instanceof InvalidExerciseAddition) {
+        throw new BadRequestException({
+          code: 'VALIDATION_ERROR',
+          fieldErrors: [{ path: ['addedExercises', error.section, error.index], code: error.reason }],
+        });
+      }
+
+      throw error;
     }
-
-    return result;
   }
 }

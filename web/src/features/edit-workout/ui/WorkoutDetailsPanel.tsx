@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Button, useErrorToast } from '../../../shared/ui-kit';
-import { loadWorkout, type WorkoutDetails } from '../api/workout-details';
+import { loadWorkout, type WorkoutDetails, type WorkoutEditor } from '../api/workout-details';
+import { ExerciseSection } from './ExerciseSection';
 import { EditWorkoutForm } from './EditWorkoutForm';
 import styles from './WorkoutDetailsPanel.module.css';
 
@@ -21,7 +22,7 @@ export function WorkoutDetailsPanel({
   onSavingChange,
   onSaved,
 }: WorkoutDetailsPanelProps) {
-  const [workout, setWorkout] = useState<WorkoutDetails | null>(null);
+  const [workout, setWorkout] = useState<WorkoutEditor | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const showError = useErrorToast();
@@ -79,6 +80,8 @@ export function WorkoutDetailsPanel({
       <div className={styles.details}>
         <h2>{workout.title}</h2>
         <p>Завершена</p>
+        <ExerciseSection section="warmup" workout={workout} />
+        <ExerciseSection section="main" workout={workout} />
         {workout.note && <p className={styles.note}>{workout.note}</p>}
       </div>
     );
