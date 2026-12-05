@@ -6,6 +6,8 @@ import { ExerciseCatalog } from './application/exercise-catalog.js';
 import { PrismaExerciseRepository } from './infrastructure/persistence/prisma-exercise.repository.js';
 import { AdminExercisesController } from './presentation/admin-exercises.controller.js';
 
+export { createExerciseCatalogReader } from './infrastructure/persistence/prisma-exercise.repository.js';
+
 @Module({
   imports: [AdminAccessModule, DatabaseModule],
   controllers: [AdminExercisesController],

@@ -2,7 +2,7 @@ import dayjs from 'dayjs';
 import { Button } from '../../shared/ui-kit';
 import type { CalendarWorkout } from './api/list-workouts';
 import { CalendarLoading } from './CalendarLoading';
-import styles from './WorkoutCalendar.module.css';
+import styles from './WorkoutMonthList.module.css';
 
 type WorkoutMonthListProps = {
   workouts: CalendarWorkout[] | null;

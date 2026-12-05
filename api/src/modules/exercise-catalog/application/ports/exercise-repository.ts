@@ -16,6 +16,10 @@ export interface ActiveExerciseReader {
   listActiveExercises(ids?: number[]): Promise<CatalogExercise[]>;
 }
 
+export interface ExerciseCatalogReader extends ActiveExerciseReader {
+  findExercisesByIds(ids: number[]): Promise<CatalogExercise[]>;
+}
+
 export interface ExerciseRepository {
   list(): Promise<CatalogExercise[]>;
   archive(id: number): Promise<CatalogExercise | null>;

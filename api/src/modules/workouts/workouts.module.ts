@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AccountsModule } from '../accounts/accounts.module.js';
 import { DatabaseModule, providePrismaRepository } from '../database/database.module.js';
-import { createActiveExerciseReader } from '../exercise-catalog/index.js';
+import { createExerciseCatalogReader } from '../exercise-catalog/exercise-catalog.module.js';
 import type { WorkoutRepository } from './application/ports/workout-repository.js';
 import { WorkoutCalendar } from './application/workout-calendar.js';
 import { PrismaWorkoutRepository } from './infrastructure/persistence/prisma-workout.repository.js';
@@ -11,7 +11,7 @@ import { WorkoutsController } from './presentation/workouts.controller.js';
   imports: [AccountsModule, DatabaseModule],
   controllers: [WorkoutsController],
   providers: [
-    providePrismaRepository(PrismaWorkoutRepository, createActiveExerciseReader),
+    providePrismaRepository(PrismaWorkoutRepository, createExerciseCatalogReader),
     {
       provide: WorkoutCalendar,
       inject: [PrismaWorkoutRepository],

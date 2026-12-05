@@ -1,6 +1,6 @@
 import type { PrismaService } from '../../../database/prisma.service.js';
 import type { Prisma } from '../../../../generated/prisma/client.js';
-import { catalogFields, type ActiveExerciseReader } from '../../../exercise-catalog/index.js';
+import type { ExerciseCatalogReader } from '../../../exercise-catalog/index.js';
 import type { NewWorkout, WorkoutEditTransaction, WorkoutRepository } from '../../application/ports/workout-repository.js';
 
 const calendarFields = {
@@ -18,7 +18,7 @@ const detailsFields = {
     select: {
       isWarmup: true,
       position: true,
-      exercise: { select: catalogFields },
+      exerciseId: true,
       sets: { orderBy: { position: 'asc' }, select: { quantity: true, weightKg: true } },
     },
   },
@@ -28,43 +28,61 @@ function toCalendarWorkout<T extends { date: Date }>({ date, ...row }: T) {
   return { ...row, date: date.toISOString().slice(0, 10) };
 }
 
-function toWorkoutDetails(row: Prisma.WorkoutSessionGetPayload<{ select: typeof detailsFields }>) {
+async function loadWorkoutDetails(
+  row: Prisma.WorkoutSessionGetPayload<{ select: typeof detailsFields }>,
+  catalog: ExerciseCatalogReader,
+) {
   const { exercises, ...workout } = row;
+  const exerciseIds = [...new Set(exercises.map((entry) => entry.exerciseId))];
+  const catalogExercises = await catalog.findExercisesByIds(exerciseIds);
+  const exercisesById = new Map(catalogExercises.map((exercise) => [exercise.id, exercise]));
+
   return {
     ...toCalendarWorkout(workout),
-    exercises: exercises.map(({ sets, ...entry }) => ({
-      ...entry,
-      sets: sets.map(({ quantity, weightKg }) => ({ quantity, weightKg: weightKg?.toNumber() ?? null })),
-    })),
+    exercises: exercises.map(({ exerciseId, sets, ...entry }) => {
+      const exercise = exercisesById.get(exerciseId);
+      if (!exercise) {
+        throw new Error(`Missing catalog exercise ${exerciseId} for workout ${row.id}`);
+      }
+
+      return {
+        ...entry,
+        exercise,
+        sets: sets.map(({ quantity, weightKg }) => ({ quantity, weightKg: weightKg?.toNumber() ?? null })),
+      };
+    }),
   };
 }
 
-async function findOwnedWorkout(db: Prisma.TransactionClient, athleteId: number, id: number) {
+async function findOwnedWorkout(db: Prisma.TransactionClient, catalog: ExerciseCatalogReader, athleteId: number, id: number) {
   const row = await db.workoutSession.findUnique({
     where: { id, athleteId },
     select: detailsFields,
   });
 
-  return row ? toWorkoutDetails(row) : null;
+  return row ? loadWorkoutDetails(row, catalog) : null;
 }
 
 export class PrismaWorkoutRepository implements WorkoutRepository {
-  readonly catalog: ActiveExerciseReader;
+  readonly catalog: ExerciseCatalogReader;
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly createCatalogReader: (db: Prisma.TransactionClient) => ActiveExerciseReader,
+    private readonly createCatalogReader: (db: Prisma.TransactionClient) => ExerciseCatalogReader,
   ) {
     this.catalog = createCatalogReader(prisma);
   }
 
   findOwned(athleteId: number, id: number) {
-    return findOwnedWorkout(this.prisma, athleteId, id);
+    return this.prisma.$transaction((db) => findOwnedWorkout(db, this.createCatalogReader(db), athleteId, id), {
+      isolationLevel: 'RepeatableRead',
+    });
   }
 
   editTransaction<T>(run: (tx: WorkoutEditTransaction) => Promise<T>) {
-    return this.prisma.$transaction((db) =>
-      run({
+    return this.prisma.$transaction((db) => {
+      const catalog = this.createCatalogReader(db);
+      return run({
         async updateUnfinished(athleteId, id, edit) {
           // Запись родителя сериализует добавления до чтения последних позиций разделов.
           const updated = await db.workoutSession.updateMany({
@@ -76,9 +94,9 @@ export class PrismaWorkoutRepository implements WorkoutRepository {
             return null;
           }
 
-          return findOwnedWorkout(db, athleteId, id);
+          return findOwnedWorkout(db, catalog, athleteId, id);
         },
-        catalog: this.createCatalogReader(db),
+        catalog,
         async saveExercises(workoutId, additions, changes) {
           if (additions.length) {
             const data = additions.map(({ exercise, position, isWarmup }) => ({
@@ -104,10 +122,10 @@ export class PrismaWorkoutRepository implements WorkoutRepository {
           }
 
           const workout = await db.workoutSession.findUniqueOrThrow({ where: { id: workoutId }, select: detailsFields });
-          return toWorkoutDetails(workout);
+          return loadWorkoutDetails(workout, catalog);
         },
-      }),
-    );
+      });
+    });
   }
 
   async list(athleteId: number, start: Date, end: Date) {
