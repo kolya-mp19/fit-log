@@ -3,7 +3,6 @@ import { Module } from '@nestjs/common';
 import { readWebOrigin } from '../../config/web-origin.js';
 import { webOriginToken } from '../../http/web-origin.js';
 import { AdminSessions } from './application/admin-sessions.js';
-import { AdminGuard } from './presentation/admin.guard.js';
 import { AdminLoginController } from './presentation/admin-login.controller.js';
 
 export { AdminGuard, adminCookie } from './presentation/admin.guard.js';
@@ -32,8 +31,7 @@ function createAdminSessions() {
   providers: [
     { provide: webOriginToken, useFactory: readWebOrigin },
     { provide: AdminSessions, useFactory: createAdminSessions },
-    AdminGuard,
   ],
-  exports: [AdminGuard, AdminSessions, webOriginToken],
+  exports: [AdminSessions, webOriginToken],
 })
 export class AdminAccessModule {}

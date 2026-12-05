@@ -7,5 +7,32 @@
   },
   "env": {
     "node": true
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "(^@prisma/|(^|/)generated/prisma(/|$)|(^|/)prisma\\.service(\\.|$))",
+                "message": "Access Prisma through a repository."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/generated/prisma/**",
+        "src/modules/database/database.module.ts",
+        "src/modules/database/prisma.service.ts",
+        "src/modules/*/infrastructure/persistence/*.repository.ts"
+      ],
+      "rules": { "no-restricted-imports": "off" }
+    }
+  ]
 }

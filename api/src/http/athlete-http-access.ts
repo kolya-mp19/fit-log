@@ -1,15 +1,14 @@
-import { ForbiddenException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { parseCookie } from 'cookie';
-import { AthleteSession } from '../modules/accounts/application/ports/athlete-session.js';
-import { verifyWebOrigin, webOriginToken } from './web-origin.js';
+import type { AthleteSession } from '../modules/accounts/application/ports/athlete-session.js';
+import { verifyWebOrigin } from './web-origin.js';
 
 export const accessCookie = 'fit_log_access';
 
-@Injectable()
 export class AthleteHttpAccess {
   constructor(
     private readonly session: AthleteSession,
-    @Inject(webOriginToken) readonly webOrigin: URL,
+    readonly webOrigin: URL,
   ) {}
 
   async requireAthlete(cookies: string | undefined) {

@@ -1,4 +1,4 @@
-import { PrismaPasswordTransaction } from './prisma-password-transaction.js';
+import { PrismaPasswordTransactionRepository } from './prisma-password-transaction.repository.js';
 import type {
   PasswordByLinkRepository,
   PasswordLinkPurpose,
@@ -25,7 +25,7 @@ export class PrismaEmailLinkRepository implements EmailLinkRepository, PasswordB
   }
 
   withPasswordTransaction<T>(work: (accounts: PasswordTransaction) => Promise<T>): Promise<T> {
-    return this.prisma.$transaction((tx) => work(new PrismaPasswordTransaction(tx)));
+    return this.prisma.$transaction((tx) => work(new PrismaPasswordTransactionRepository(tx)));
   }
 
   async issueEmailLink(email: string, link: EmailLink, action: AccountEmailAction): Promise<boolean> {

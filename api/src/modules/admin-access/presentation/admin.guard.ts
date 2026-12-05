@@ -1,4 +1,4 @@
-import { Inject, Injectable, UnauthorizedException, type CanActivate, type ExecutionContext } from '@nestjs/common';
+import { Inject, UnauthorizedException, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { parseCookie } from 'cookie';
 import type { Request } from 'express';
 import { verifyWebOrigin, webOriginToken } from '../../../http/web-origin.js';
@@ -6,10 +6,9 @@ import { AdminSessions } from '../application/admin-sessions.js';
 
 export const adminCookie = 'fit_log_admin';
 
-@Injectable()
 export class AdminGuard implements CanActivate {
   constructor(
-    private readonly sessions: AdminSessions,
+    @Inject(AdminSessions) private readonly sessions: AdminSessions,
     @Inject(webOriginToken) private readonly webOrigin: URL,
   ) {}
 

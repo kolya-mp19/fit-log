@@ -1,7 +1,7 @@
 import type { Prisma } from '../../../../generated/prisma/client.js';
 import type { PasswordLinkPurpose, PasswordTransaction } from '../../application/ports/password-by-link.js';
 
-export class PrismaPasswordTransaction implements PasswordTransaction {
+export class PrismaPasswordTransactionRepository implements PasswordTransaction {
   constructor(private readonly tx: Prisma.TransactionClient) {}
 
   async consumeActiveLink(tokenHash: string, purpose: PasswordLinkPurpose) {

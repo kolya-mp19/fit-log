@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AdminAccessModule } from '../admin-access/admin-access.module.js';
-import { DatabaseModule } from '../database/database.module.js';
-import { PrismaService } from '../database/prisma.service.js';
+import { DatabaseModule, providePrismaRepository } from '../database/database.module.js';
+import type { ExerciseRepository } from './application/ports/exercise-repository.js';
 import { ExerciseCatalog } from './application/exercise-catalog.js';
 import { PrismaExerciseRepository } from './infrastructure/persistence/prisma-exercise.repository.js';
 import { AdminExercisesController } from './presentation/admin-exercises.controller.js';
@@ -10,10 +10,11 @@ import { AdminExercisesController } from './presentation/admin-exercises.control
   imports: [AdminAccessModule, DatabaseModule],
   controllers: [AdminExercisesController],
   providers: [
+    providePrismaRepository(PrismaExerciseRepository),
     {
       provide: ExerciseCatalog,
-      inject: [PrismaService],
-      useFactory: (prisma: PrismaService) => new ExerciseCatalog(new PrismaExerciseRepository(prisma)),
+      inject: [PrismaExerciseRepository],
+      useFactory: (repository: ExerciseRepository) => new ExerciseCatalog(repository),
     },
   ],
 })

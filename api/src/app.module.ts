@@ -30,6 +30,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [{ provide: AppService, useFactory: () => new AppService() }],
 })
 export class AppModule {}
