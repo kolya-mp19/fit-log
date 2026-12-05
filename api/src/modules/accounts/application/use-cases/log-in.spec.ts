@@ -15,16 +15,22 @@ function setup() {
     email: 'athlete@example.org',
     passwordHash: 'stored-hash',
   };
+
   const repository: LoginRepository = {
     async findConfirmedCredentials(email) {
       return email === credentials.email ? credentials : null;
     },
     async recordAttempt(_account, decide) {
       const decision = decide(attempts);
-      if (decision.nextState) attempts = decision.nextState;
+
+      if (decision.nextState) {
+        attempts = decision.nextState;
+      }
+
       return decision.outcome;
     },
   };
+
   const tokens = {
     access: { value: 'access', expires: new Date(time + 900_000) },
     refresh: { value: 'refresh', expires: new Date(time + 86_400_000) },
@@ -32,16 +38,15 @@ function setup() {
   const issue = vi.fn(async () => tokens);
   const login = new LogIn(
     repository,
-    async (hash, password) =>
-      hash === credentials.passwordHash && password === 'correct',
+    async (hash, password) => hash === credentials.passwordHash && password === 'correct',
     () => new Date(time),
     { issue },
   );
+
   return {
     issue,
     tokens,
-    attempt: (password: string, email = credentials.email) =>
-      login.execute(email, password),
+    attempt: (password: string, email = credentials.email) => login.execute(email, password),
     advance: (minutes: number) => {
       time += minutes * 60_000;
     },
@@ -51,11 +56,11 @@ function setup() {
 describe('athlete login', () => {
   it('issues a session only for the confirmed athlete with the correct password', async () => {
     const { attempt, issue, tokens } = setup();
-    await expect(attempt('correct', 'unknown@example.org')).resolves.toBe(
-      'invalid',
-    );
+
+    await expect(attempt('correct', 'unknown@example.org')).resolves.toBe('invalid');
     await expect(attempt('other')).resolves.toBe('invalid');
     expect(issue).not.toHaveBeenCalled();
+
     await expect(attempt('correct')).resolves.toEqual(tokens);
     expect(issue).toHaveBeenCalledWith(
       { id: 1, email: 'athlete@example.org' },
@@ -69,11 +74,14 @@ describe('athlete login', () => {
 
   it('locks on the fifth failure within the first window and stays locked', async () => {
     const { attempt, advance, issue } = setup();
+
     await expect(attempt('wrong')).resolves.toBe('invalid');
     advance(10);
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < 3; i++) {
       await expect(attempt('wrong')).resolves.toBe('invalid');
+    }
     await expect(attempt('wrong')).resolves.toBe('locked');
+
     advance(24 * 60);
     await expect(attempt('correct')).resolves.toBe('locked');
     expect(issue).not.toHaveBeenCalled();
@@ -81,9 +89,13 @@ describe('athlete login', () => {
 
   it('starts a new window exactly 15 minutes after the first error', async () => {
     const { attempt, advance, tokens } = setup();
+
     await attempt('wrong');
     advance(14);
-    for (let i = 0; i < 3; i++) await attempt('wrong');
+    for (let i = 0; i < 3; i++) {
+      await attempt('wrong');
+    }
+
     advance(1);
     await expect(attempt('wrong')).resolves.toBe('invalid');
     await expect(attempt('correct')).resolves.toEqual(tokens);
@@ -91,10 +103,15 @@ describe('athlete login', () => {
 
   it('clears earlier failures after a successful login', async () => {
     const { attempt, tokens } = setup();
-    for (let i = 0; i < 4; i++) await attempt('wrong');
+
+    for (let i = 0; i < 4; i++) {
+      await attempt('wrong');
+    }
     await expect(attempt('correct')).resolves.toEqual(tokens);
-    for (let i = 0; i < 4; i++)
+
+    for (let i = 0; i < 4; i++) {
       await expect(attempt('wrong')).resolves.toBe('invalid');
+    }
     await expect(attempt('wrong')).resolves.toBe('locked');
   });
 });

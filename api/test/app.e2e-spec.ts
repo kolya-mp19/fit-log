@@ -36,10 +36,7 @@ describe('HTTP API (e2e)', () => {
   });
 
   it('serves the existing greeting under /api', () => {
-    return request(app.getHttpServer())
-      .get('/api')
-      .expect(200)
-      .expect('Hello World!');
+    return request(app.getHttpServer()).get('/api').expect(200).expect('Hello World!');
   });
 
   it('returns the health response as JSON', () => {
@@ -50,9 +47,7 @@ describe('HTTP API (e2e)', () => {
   });
 
   it('returns an error code for an unknown API route', () => {
-    return request(app.getHttpServer())
-      .get('/api/unknown')
-      .expect(404, { code: 'NOT_FOUND' });
+    return request(app.getHttpServer()).get('/api/unknown').expect(404, { code: 'NOT_FOUND' });
   });
 
   it('returns field errors for invalid request bodies', () => {
@@ -69,9 +64,7 @@ describe('HTTP API (e2e)', () => {
     const metadata = new DocumentBuilder().setTitle('Fit Log API').build();
     const document = SwaggerModule.createDocument(app, metadata);
 
-    expect(
-      document.paths['/api/validation-test']?.post?.requestBody,
-    ).toMatchObject({
+    expect(document.paths['/api/validation-test']?.post?.requestBody).toMatchObject({
       required: true,
       content: {
         'application/json': {

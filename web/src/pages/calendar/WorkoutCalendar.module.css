@@ -6,17 +6,21 @@
   flex-wrap: wrap;
   padding: 16px;
 }
+
 .month {
   text-transform: capitalize;
 }
+
 .controls {
   display: flex;
   gap: 6px;
 }
+
 .empty {
   margin-block-start: 20px;
   color: var(--steel);
 }
+
 .day,
 .outside {
   box-sizing: border-box;
@@ -35,24 +39,30 @@
   font: inherit;
   text-align: start;
 }
+
 .day {
   cursor: pointer;
 }
+
 .day:focus-visible {
   outline-offset: -2px;
 }
+
 .day[aria-current='date'] > span:first-child {
   border-bottom: 3px solid var(--signal);
   font-weight: 700;
 }
+
 .day:hover,
 .day:focus-visible {
   background: var(--signal-tint);
 }
+
 .outside {
   color: var(--steel);
   background: transparent;
 }
+
 .dayTitle {
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -61,9 +71,11 @@
   font-weight: 600;
   line-height: 1.2;
 }
+
 .monthList {
   display: none;
 }
+
 @media (max-width: 520px) {
   .dayTitle {
     display: -webkit-box;
@@ -71,11 +83,13 @@
     -webkit-line-clamp: 2;
     overflow: hidden;
   }
+
   .monthList {
     display: grid;
     list-style: none;
     padding: 0;
   }
+
   .monthList button {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -93,6 +107,7 @@
     overflow-wrap: anywhere;
     cursor: pointer;
   }
+
   .monthHeader {
     align-items: flex-start;
     flex-direction: column;

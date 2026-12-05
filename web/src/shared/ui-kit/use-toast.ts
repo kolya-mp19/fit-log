@@ -8,7 +8,11 @@ export const ToastContext = createContext<{
 
 function useToast() {
   const toast = useContext(ToastContext);
-  if (!toast) throw new Error('useToast requires UiProvider');
+
+  if (!toast) {
+    throw new Error('useToast requires UiProvider');
+  }
+
   return toast;
 }
 

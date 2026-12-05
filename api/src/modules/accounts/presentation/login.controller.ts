@@ -27,10 +27,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { validationErrorSchema, badRequestSchema } from '../../../app-http.js';
 import type { AthleteTokens } from '../application/ports/athlete-session.js';
-import {
-  accessCookie,
-  AthleteHttpAccess,
-} from '../../../http/athlete-http-access.js';
+import { accessCookie, AthleteHttpAccess } from '../../../http/athlete-http-access.js';
 import { LogIn } from '../application/use-cases/log-in.js';
 import { RefreshSession } from '../application/use-cases/refresh-session.js';
 import { loginSchema } from '../validation/login.schema.js';
@@ -40,6 +37,7 @@ const sessionCookiePaths = {
   [accessCookie]: '/api',
   [refreshCookie]: '/api/auth/refresh',
 } as const;
+
 const unauthorizedSchema = z.object({ code: z.literal('UNAUTHORIZED') });
 const forbiddenSchema = z.object({ code: z.literal('FORBIDDEN') });
 
@@ -62,14 +60,10 @@ export class LoginController {
       'Для входа нужен заголовок Origin с настроенным адресом веб-интерфейса (WEB_ORIGIN). Браузер передаёт его автоматически.',
   })
   @ApiNoContentResponse({
-    description:
-      'Вход выполнен. Ответ устанавливает HttpOnly cookies fit_log_access и fit_log_refresh.',
+    description: 'Вход выполнен. Ответ устанавливает HttpOnly cookies fit_log_access и fit_log_refresh.',
   })
   @ApiBadRequestResponse({
-    standardSchema: z.discriminatedUnion('code', [
-      validationErrorSchema,
-      badRequestSchema,
-    ]),
+    standardSchema: z.discriminatedUnion('code', [validationErrorSchema, badRequestSchema]),
   })
   @ApiForbiddenResponse({ standardSchema: forbiddenSchema })
   @ApiUnauthorizedResponse({ standardSchema: unauthorizedSchema })
@@ -82,14 +76,17 @@ export class LoginController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     this.access.verifyOrigin(origin);
+
     const tokens = await this.login.execute(body.email, body.password);
-    if (tokens === 'invalid')
+
+    if (tokens === 'invalid') {
       throw new UnauthorizedException({ code: 'UNAUTHORIZED' });
-    if (tokens === 'locked')
-      throw new HttpException(
-        { code: 'ACCOUNT_LOCKED' },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+    }
+
+    if (tokens === 'locked') {
+      throw new HttpException({ code: 'ACCOUNT_LOCKED' }, HttpStatus.TOO_MANY_REQUESTS);
+    }
+
     this.setSessionCookies(response, tokens);
   }
 
@@ -98,8 +95,7 @@ export class LoginController {
   @Header('Cache-Control', 'no-store')
   @ApiCookieAuth(refreshCookie)
   @ApiOperation({
-    description:
-      'Продлевает вход по refresh-cookie до исходного срока. Требует Origin веб-интерфейса.',
+    description: 'Продлевает вход по refresh-cookie до исходного срока. Требует Origin веб-интерфейса.',
   })
   @ApiNoContentResponse({
     description: 'Установлена новая пара HttpOnly cookies.',
@@ -112,9 +108,14 @@ export class LoginController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     this.access.verifyOrigin(origin);
+
     const token = parseCookie(cookies ?? '')[refreshCookie];
     const tokens = token && (await this.refresh.execute(token));
-    if (!tokens) throw new UnauthorizedException({ code: 'UNAUTHORIZED' });
+
+    if (!tokens) {
+      throw new UnauthorizedException({ code: 'UNAUTHORIZED' });
+    }
+
     this.setSessionCookies(response, tokens);
   }
 
@@ -126,11 +127,9 @@ export class LoginController {
   })
   @ApiNoContentResponse({ description: 'Обе cookies входа очищены.' })
   @ApiForbiddenResponse({ standardSchema: forbiddenSchema })
-  logOut(
-    @Headers('origin') origin: string | undefined,
-    @Res({ passthrough: true }) response: Response,
-  ): void {
+  logOut(@Headers('origin') origin: string | undefined, @Res({ passthrough: true }) response: Response): void {
     this.access.verifyOrigin(origin);
+
     response.clearCookie(accessCookie, this.getCookieOptions(accessCookie));
     response.clearCookie(refreshCookie, this.getCookieOptions(refreshCookie));
   }
@@ -149,6 +148,7 @@ export class LoginController {
       ...this.getCookieOptions(accessCookie),
       expires: tokens.access.expires,
     });
+
     response.cookie(refreshCookie, tokens.refresh.value, {
       ...this.getCookieOptions(refreshCookie),
       expires: tokens.refresh.expires,

@@ -3,6 +3,7 @@
   "plugins": ["react", "typescript", "oxc"],
   "ignorePatterns": ["src/api/contract.d.ts"],
   "rules": {
+    "curly": ["error", "all"],
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]

@@ -2,10 +2,12 @@
   display: grid;
   gap: 8px;
 }
+
 .form button {
   margin-top: 8px;
   justify-self: start;
 }
+
 .form [role='alert'] {
   color: var(--alert);
 }

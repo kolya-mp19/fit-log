@@ -13,8 +13,7 @@ import { WorkoutsController } from './presentation/workouts.controller.js';
     {
       provide: WorkoutCalendar,
       inject: [PrismaService],
-      useFactory: (prisma: PrismaService) =>
-        new WorkoutCalendar(new PrismaWorkoutRepository(prisma)),
+      useFactory: (prisma: PrismaService) => new WorkoutCalendar(new PrismaWorkoutRepository(prisma)),
     },
   ],
 })

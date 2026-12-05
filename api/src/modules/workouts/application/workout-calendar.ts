@@ -1,8 +1,4 @@
-import type {
-  NewWorkout,
-  WorkoutEdit,
-  WorkoutRepository,
-} from './ports/workout-repository.js';
+import type { NewWorkout, WorkoutEdit, WorkoutRepository } from './ports/workout-repository.js';
 
 export class WorkoutCalendar {
   constructor(private readonly workouts: WorkoutRepository) {}
@@ -19,6 +15,7 @@ export class WorkoutCalendar {
     const start = new Date(month + '-01T00:00:00Z');
     const end = new Date(start);
     end.setUTCMonth(start.getUTCMonth() + 1);
+
     return this.workouts.list(athleteId, start, end);
   }
 

@@ -3,42 +3,44 @@ import { Button, Input, useErrorToast } from '../../../shared/ui-kit';
 import { requestAccountEmail } from '../api/request-account-email';
 import styles from './RequestAccountEmail.module.css';
 
-type RequestState =
-  'idle' | 'pending' | 'invalid-email' | 'failed' | 'accepted';
+type RequestState = 'idle' | 'pending' | 'invalid-email' | 'failed' | 'accepted';
+
 const requestFailed = 'Не удалось запросить письмо. Повторите попытку.';
 
-export function RequestAccountEmail({
-  purpose,
-}: {
-  purpose: 'registration' | 'password-reset';
-}) {
+export function RequestAccountEmail({ purpose }: { purpose: 'registration' | 'password-reset' }) {
   const isReset = purpose === 'password-reset';
   const [email, setEmail] = useState('');
   const [showInbox, setShowInbox] = useState(false);
   const [requestState, setRequestState] = useState<RequestState>('idle');
   const heading = useRef<HTMLHeadingElement>(null);
+
   const pending = requestState === 'pending';
   const invalidEmail = requestState === 'invalid-email';
   const showError = useErrorToast();
 
   useEffect(() => {
-    if (showInbox) heading.current?.focus();
+    if (showInbox) {
+      heading.current?.focus();
+    }
   }, [showInbox]);
 
   async function sendEmail() {
-    if (pending) return;
+    if (pending) {
+      return;
+    }
+
     setRequestState('pending');
+
     try {
       const registrationAction = showInbox ? 'resend' : 'register';
-      const result = await requestAccountEmail(
-        email.trim(),
-        isReset ? 'password-reset' : registrationAction,
-      );
+      const result = await requestAccountEmail(email.trim(), isReset ? 'password-reset' : registrationAction);
+
       if (result === 'invalid-email') {
         setShowInbox(false);
         setRequestState(result);
         return;
       }
+
       setRequestState(showInbox ? 'accepted' : 'idle');
       setShowInbox(true);
     } catch {
@@ -65,14 +67,13 @@ export function RequestAccountEmail({
         <p className={styles.lead}>
           {isReset ? (
             <>
-              Если аккаунт с адресом <b>{email.trim()}</b> подтверждён, на него
-              придёт ссылка для восстановления пароля. Ссылка действует 30
-              минут.
+              Если аккаунт с адресом <b>{email.trim()}</b> подтверждён, на него придёт ссылка для восстановления пароля. Ссылка
+              действует 30 минут.
             </>
           ) : (
             <>
-              Если регистрацию для <b>{email.trim()}</b> можно продолжить, вы
-              получите письмо со ссылкой. Ссылка действует 24 часа.
+              Если регистрацию для <b>{email.trim()}</b> можно продолжить, вы получите письмо со ссылкой. Ссылка действует 24
+              часа.
             </>
           )}
         </p>
@@ -87,18 +88,10 @@ export function RequestAccountEmail({
           >
             Открыть локальную почту
           </Button>
-          <Button
-            htmlType="button"
-            block
-            loading={pending}
-            disabled={pending}
-            onClick={() => void sendEmail()}
-          >
+          <Button htmlType="button" block loading={pending} disabled={pending} onClick={() => void sendEmail()}>
             Отправить письмо ещё раз
           </Button>
-          <p className={styles.help}>
-            Новое письмо отменяет ссылку из предыдущего.
-          </p>
+          <p className={styles.help}>Новое письмо отменяет ссылку из предыдущего.</p>
           {requestState === 'accepted' && (
             <p className={styles.help} role="status">
               Повторный запрос принят.
@@ -129,9 +122,7 @@ export function RequestAccountEmail({
 
   return (
     <>
-      <h1 id="account-heading">
-        {isReset ? 'Восстановление пароля' : 'Регистрация'}
-      </h1>
+      <h1 id="account-heading">{isReset ? 'Восстановление пароля' : 'Регистрация'}</h1>
       <p className={styles.lead}>
         {isReset
           ? 'Укажите email, с которым вы входите в дневник.'
@@ -172,13 +163,7 @@ export function RequestAccountEmail({
             {requestFailed}
           </p>
         )}
-        <Button
-          type="primary"
-          htmlType="submit"
-          block
-          loading={pending}
-          disabled={pending}
-        >
+        <Button type="primary" htmlType="submit" block loading={pending} disabled={pending}>
           Получить ссылку
         </Button>
       </form>

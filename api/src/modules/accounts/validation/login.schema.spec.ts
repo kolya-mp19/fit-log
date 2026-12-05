@@ -2,9 +2,10 @@ import { expect, it } from 'vitest';
 import { loginSchema } from './login.schema.js';
 
 it('uses the registration email normalization and preserves the exact password', () => {
-  expect(
-    loginSchema.parse({ email: ' A.B+gym@Example.org ', password: ' 1 ' }),
-  ).toEqual({ email: 'a.b@example.org', password: ' 1 ' });
+  expect(loginSchema.parse({ email: ' A.B+gym@Example.org ', password: ' 1 ' })).toEqual({
+    email: 'a.b@example.org',
+    password: ' 1 ',
+  });
 });
 it.each([
   { email: 'bad', password: '123456' },

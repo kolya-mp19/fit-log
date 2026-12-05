@@ -2,44 +2,52 @@ import { useState, type FormEvent } from 'react';
 import { Button, Input, StackedForm } from '../../../shared/ui-kit';
 import { saveWorkout, type WorkoutDetails } from '../api/workout-details';
 
-export function EditWorkoutForm({
-  athleteId,
-  workout,
-  saving,
-  onSavingChange,
-  onSaved,
-}: {
+type EditWorkoutFormProps = {
   athleteId: number;
   workout: WorkoutDetails;
   saving: boolean;
   onSavingChange: (saving: boolean) => void;
   onSaved: (updated: WorkoutDetails) => void;
-}) {
+};
+
+export function EditWorkoutForm({ athleteId, workout, saving, onSavingChange, onSaved }: EditWorkoutFormProps) {
   const [title, setTitle] = useState(workout.title);
   const [note, setNote] = useState(workout.note ?? '');
-  const [status, setStatus] = useState<'ready' | 'invalid-title' | 'failed'>(
-    'ready',
-  );
+  const [status, setStatus] = useState<'ready' | 'invalid-title' | 'failed'>('ready');
+
   const invalidTitle = status === 'invalid-title';
   const changed = title !== workout.title || note !== (workout.note ?? '');
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || !changed) return;
+
+    if (saving || !changed) {
+      return;
+    }
+
     if (!title.trim()) {
       setStatus('invalid-title');
       return;
     }
+
     setStatus('ready');
     onSavingChange(true);
+
     try {
       const result = await saveWorkout(athleteId, workout.id, {
         title,
         note: note || null,
       });
-      if (result === 'signed-out') window.location.replace('/login');
-      else if (result === 'athlete-changed') window.location.reload();
-      else if (typeof result === 'string') setStatus(result);
-      else onSaved(result);
+
+      if (result === 'signed-out') {
+        window.location.replace('/login');
+      } else if (result === 'athlete-changed') {
+        window.location.reload();
+      } else if (typeof result === 'string') {
+        setStatus(result);
+      } else {
+        onSaved(result);
+      }
     } catch {
       setStatus('failed');
     } finally {
@@ -61,7 +69,10 @@ export function EditWorkoutForm({
         aria-describedby={invalidTitle ? 'edit-title-error' : undefined}
         onChange={(event) => {
           setTitle(event.target.value);
-          if (invalidTitle) setStatus('ready');
+
+          if (invalidTitle) {
+            setStatus('ready');
+          }
         }}
       />
       {invalidTitle && (
@@ -69,6 +80,7 @@ export function EditWorkoutForm({
           Введите название тренировки.
         </p>
       )}
+
       <label htmlFor="edit-workout-note">Заметка</label>
       <Input.TextArea
         id="edit-workout-note"
@@ -77,15 +89,8 @@ export function EditWorkoutForm({
         autoSize={{ minRows: 2, maxRows: 6 }}
         onChange={(event) => setNote(event.target.value)}
       />
-      {status === 'failed' && (
-        <p role="alert">Не удалось сохранить тренировку. Повторите попытку.</p>
-      )}
-      <Button
-        type="primary"
-        htmlType="submit"
-        disabled={!changed}
-        loading={saving}
-      >
+      {status === 'failed' && <p role="alert">Не удалось сохранить тренировку. Повторите попытку.</p>}
+      <Button type="primary" htmlType="submit" disabled={!changed} loading={saving}>
         Сохранить изменения
       </Button>
     </StackedForm>

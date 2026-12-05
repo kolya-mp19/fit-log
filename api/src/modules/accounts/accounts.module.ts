@@ -6,10 +6,7 @@ import { DatabaseModule } from '../database/database.module.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { MailModule, AccountMail } from '../mail/mail.module.js';
 import { RequestAccountEmail } from './application/use-cases/request-account-email.js';
-import {
-  createEmailToken,
-  hashEmailToken,
-} from './infrastructure/adapters/create-email-token.js';
+import { createEmailToken, hashEmailToken } from './infrastructure/adapters/create-email-token.js';
 import { SetPasswordByLink } from './application/use-cases/set-password-by-link.js';
 import { PrismaEmailLinkRepository } from './infrastructure/persistence/prisma-email-link.repository.js';
 import { RegistrationController } from './presentation/registration.controller.js';
@@ -44,18 +41,15 @@ import { webOriginToken } from '../../http/web-origin.js';
     {
       provide: RefreshSession,
       inject: [AthleteSession],
-      useFactory: (session: AthleteSession) =>
-        new RefreshSession(session, () => new Date()),
+      useFactory: (session: AthleteSession) => new RefreshSession(session, () => new Date()),
     },
     {
       provide: LogIn,
       inject: [PrismaLoginRepository, AthleteSession],
-      useFactory: async (
-        repository: PrismaLoginRepository,
-        session: AthleteSession,
-      ) => {
+      useFactory: async (repository: PrismaLoginRepository, session: AthleteSession) => {
         // Unknown and unconfirmed addresses incur the same verification cost.
         const dummyHash = await hashPassword(randomBytes(32));
+
         return new LogIn(
           repository,
           (hash, password) => verify(hash ?? dummyHash, password),
@@ -67,25 +61,18 @@ import { webOriginToken } from '../../http/web-origin.js';
     {
       provide: PrismaEmailLinkRepository,
       inject: [PrismaService],
-      useFactory: (prisma: PrismaService) =>
-        new PrismaEmailLinkRepository(prisma),
+      useFactory: (prisma: PrismaService) => new PrismaEmailLinkRepository(prisma),
     },
     {
       provide: SetPasswordByLink,
       inject: [PrismaEmailLinkRepository],
-      useFactory: (repository: PrismaEmailLinkRepository) =>
-        new SetPasswordByLink(repository, hashEmailToken, hashPassword),
+      useFactory: (repository: PrismaEmailLinkRepository) => new SetPasswordByLink(repository, hashEmailToken, hashPassword),
     },
     {
       provide: RequestAccountEmail,
       inject: [PrismaEmailLinkRepository, AccountMail],
       useFactory: (repository: PrismaEmailLinkRepository, mail: AccountMail) =>
-        new RequestAccountEmail(
-          repository,
-          mail,
-          createEmailToken,
-          () => new Date(),
-        ),
+        new RequestAccountEmail(repository, mail, createEmailToken, () => new Date()),
     },
   ],
 })

@@ -7,15 +7,18 @@
   border-bottom: 1px solid var(--rule);
   background: var(--sheet);
 }
+
 .wordmark {
   font: 900 28px/1 var(--display-font);
   white-space: nowrap;
 }
+
 .email {
   margin-inline-start: auto;
   color: var(--steel);
   overflow-wrap: anywhere;
 }
+
 .page {
   max-width: 1100px;
   margin: auto;

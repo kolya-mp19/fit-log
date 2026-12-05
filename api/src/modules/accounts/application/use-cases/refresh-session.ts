@@ -9,9 +9,17 @@ export class RefreshSession {
 
   async execute(token: string) {
     const claims = await this.session.readRefresh(token);
-    if (!claims) return null;
+
+    if (!claims) {
+      return null;
+    }
+
     const lifetime = calculateSessionLifetime(this.now(), claims.expiresAt);
-    if (lifetime.issuedAt >= lifetime.refreshExpiresAt) return null;
+
+    if (lifetime.issuedAt >= lifetime.refreshExpiresAt) {
+      return null;
+    }
+
     return this.session.issue(claims.athlete, lifetime);
   }
 }

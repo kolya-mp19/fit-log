@@ -23,6 +23,7 @@ function setup() {
       };
     },
   };
+
   const now = vi.fn(() => new Date('2026-01-01T23:59:00Z'));
   return {
     refresh: new RefreshSession(session, now),
@@ -33,7 +34,9 @@ function setup() {
 describe('refreshing an athlete session', () => {
   it('renews the session up to the original deadline', async () => {
     const { refresh } = setup();
+
     const tokens = await refresh.execute('refresh');
+
     expect(tokens?.access.expires).toEqual(new Date('2026-01-02T00:00:00Z'));
     expect(tokens?.refresh.expires).toEqual(new Date('2026-01-02T00:00:00Z'));
   });
@@ -41,6 +44,7 @@ describe('refreshing an athlete session', () => {
   it('rejects the request when the deadline is reached during verification', async () => {
     const { refresh, now } = setup();
     now.mockReturnValue(new Date('2026-01-02T00:00:00Z'));
+
     await expect(refresh.execute('refresh')).resolves.toBeNull();
   });
 

@@ -1,8 +1,5 @@
 import type { Prisma } from '../../../../generated/prisma/client.js';
-import type {
-  PasswordLinkPurpose,
-  PasswordTransaction,
-} from '../../application/ports/password-by-link.js';
+import type { PasswordLinkPurpose, PasswordTransaction } from '../../application/ports/password-by-link.js';
 
 export class PrismaPasswordTransaction implements PasswordTransaction {
   constructor(private readonly tx: Prisma.TransactionClient) {}
@@ -22,14 +19,11 @@ export class PrismaPasswordTransaction implements PasswordTransaction {
       data: { usedAt },
       select: { accountId: true },
     });
+
     return link ? { accountId: link.accountId, usedAt } : null;
   }
 
-  async confirmRegistration(
-    accountId: number,
-    passwordHash: string,
-    confirmedAt: Date,
-  ) {
+  async confirmRegistration(accountId: number, passwordHash: string, confirmedAt: Date) {
     await this.tx.account.update({
       where: { id: accountId },
       data: { passwordHash, emailConfirmedAt: confirmedAt },

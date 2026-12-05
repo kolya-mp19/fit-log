@@ -1,10 +1,6 @@
 import { Module } from '@nestjs/common';
 import { readWebOrigin } from '../../config/web-origin.js';
-import {
-  Mailer,
-  MailModule as NestMailModule,
-  SmtpTransport,
-} from '@nestjs/mail';
+import { Mailer, MailModule as NestMailModule, SmtpTransport } from '@nestjs/mail';
 import { AccountMail } from './application/ports/account-mail.js';
 import { SmtpAccountMail } from './infrastructure/adapters/smtp-account-mail.js';
 
@@ -25,8 +21,7 @@ export { AccountMail };
     {
       provide: AccountMail,
       inject: [Mailer],
-      useFactory: (mailer: Mailer) =>
-        new SmtpAccountMail(mailer, readWebOrigin()),
+      useFactory: (mailer: Mailer) => new SmtpAccountMail(mailer, readWebOrigin()),
     },
   ],
   exports: [AccountMail],

@@ -6,12 +6,5 @@ function removeEmailTag(email: string): string {
 }
 
 export const accountEmailSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .max(254)
-    .check(z.email())
-    .toLowerCase()
-    .overwrite(removeEmailTag)
-    .pipe(z.email()),
+  email: z.string().trim().max(254).check(z.email()).toLowerCase().overwrite(removeEmailTag).pipe(z.email()),
 });

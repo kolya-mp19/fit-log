@@ -1,9 +1,4 @@
-import {
-  ForbiddenException,
-  Inject,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { parseCookie } from 'cookie';
 import { AthleteSession } from '../modules/accounts/application/ports/athlete-session.js';
 import { verifyWebOrigin, webOriginToken } from './web-origin.js';
@@ -20,14 +15,21 @@ export class AthleteHttpAccess {
   async requireAthlete(cookies: string | undefined) {
     const token = parseCookie(cookies ?? '')[accessCookie];
     const identity = token && (await this.session.readAccess(token));
-    if (!identity) throw new UnauthorizedException({ code: 'UNAUTHORIZED' });
+
+    if (!identity) {
+      throw new UnauthorizedException({ code: 'UNAUTHORIZED' });
+    }
+
     return identity;
   }
 
   async requireDiaryOwner(cookies: string | undefined, requestedId: string) {
     const athlete = await this.requireAthlete(cookies);
-    if (String(athlete.id) !== requestedId)
+
+    if (String(athlete.id) !== requestedId) {
       throw new ForbiddenException({ code: 'DIARY_OWNER_CHANGED' });
+    }
+
     return athlete.id;
   }
 

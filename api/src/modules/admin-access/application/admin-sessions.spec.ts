@@ -9,8 +9,10 @@ describe('admin sessions', () => {
       () => 'admin-token',
       () => now,
     );
+
     sessions.logIn('catalog', 'password');
     now = 60 * 60 * 1000;
+
     expect(sessions.isActive('admin-token')).toBe(false);
   });
 
@@ -20,6 +22,7 @@ describe('admin sessions', () => {
       () => 'admin-token',
       () => 0,
     );
+
     expect(sessions.logIn('catalog', 'wrong')).toBeNull();
     expect(sessions.isActive('admin-token')).toBe(false);
     expect(sessions.isActive(undefined)).toBe(false);
@@ -31,6 +34,7 @@ describe('admin sessions', () => {
       () => 'admin-token',
       () => 0,
     );
+
     const session = sessions.logIn('catalog', 'password');
     expect(session?.token).toBe('admin-token');
     expect(sessions.isActive('admin-token')).toBe(true);

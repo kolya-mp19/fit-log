@@ -6,9 +6,5 @@ export interface EmailLink {
 export type AccountEmailAction = 'register' | 'resend' | 'password-reset';
 
 export interface EmailLinkRepository {
-  issueEmailLink(
-    email: string,
-    link: EmailLink,
-    action: AccountEmailAction,
-  ): Promise<boolean>;
+  issueEmailLink(email: string, link: EmailLink, action: AccountEmailAction): Promise<boolean>;
 }

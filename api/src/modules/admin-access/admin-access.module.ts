@@ -17,15 +17,11 @@ function digestCredentials(login: string, password: string) {
 function createAdminSessions() {
   const login = process.env.ADMIN_LOGIN?.trim();
   const password = process.env.ADMIN_PASSWORD;
-  const credentials =
-    login && password ? digestCredentials(login, password) : null;
+  const credentials = login && password ? digestCredentials(login, password) : null;
+
   return new AdminSessions(
     (providedLogin, providedPassword) =>
-      credentials !== null &&
-      timingSafeEqual(
-        credentials,
-        digestCredentials(providedLogin, providedPassword),
-      ),
+      credentials !== null && timingSafeEqual(credentials, digestCredentials(providedLogin, providedPassword)),
     () => randomBytes(32).toString('base64url'),
     Date.now,
   );

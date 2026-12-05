@@ -3,9 +3,7 @@ import { accountEmailSchema } from './account-email.schema.js';
 
 describe('account email', () => {
   it('uses the same address for tagged or mixed-case spellings and preserves dots', () => {
-    expect(
-      accountEmailSchema.parse({ email: '  A.Lex+Gym@Example.com  ' }),
-    ).toEqual({
+    expect(accountEmailSchema.parse({ email: '  A.Lex+Gym@Example.com  ' })).toEqual({
       email: 'a.lex@example.com',
     });
   });
@@ -18,10 +16,7 @@ describe('account email', () => {
     { email: 'alex+bad tag@example.com' },
     { email: '+tag@example.com' },
     { email: 'alex.+tag@example.com' },
-  ])(
-    'rejects invalid addresses before and after removing the tag: %j',
-    (body) => {
-      expect(accountEmailSchema.safeParse(body).success).toBe(false);
-    },
-  );
+  ])('rejects invalid addresses before and after removing the tag: %j', (body) => {
+    expect(accountEmailSchema.safeParse(body).success).toBe(false);
+  });
 });

@@ -8,6 +8,7 @@ const issuer = 'fit-log';
 const algorithm = 'HS256';
 const accessAudience = 'athlete-access';
 const refreshAudience = 'athlete-refresh';
+
 const sessionClaims = z.object({
   sub: z
     .string()
@@ -24,8 +25,10 @@ export class JwtAthleteSession extends AthleteSession {
   constructor(secret: string | undefined) {
     super();
     this.key = new TextEncoder().encode(secret);
-    if (this.key.length < 32)
+
+    if (this.key.length < 32) {
       throw new Error('JWT_SECRET must contain at least 32 bytes');
+    }
   }
 
   async issue(athlete: AthleteIdentity, lifetime: SessionLifetime) {
@@ -38,12 +41,15 @@ export class JwtAthleteSession extends AthleteSession {
         .setIssuedAt(lifetime.issuedAt)
         .setExpirationTime(expiration)
         .sign(this.key);
+
       return { value, expires: new Date(expiration * 1000) };
     };
+
     const [access, refresh] = await Promise.all([
       sign(accessAudience, lifetime.accessExpiresAt),
       sign(refreshAudience, lifetime.refreshExpiresAt),
     ]);
+
     return { access, refresh };
   }
 
@@ -70,10 +76,14 @@ export class JwtAthleteSession extends AthleteSession {
         audience,
         requiredClaims: ['sub', 'iat', 'exp', 'email'],
       });
+
       const claims = sessionClaims.safeParse(payload);
       return claims.success ? claims.data : null;
     } catch (error) {
-      if (error instanceof errors.JOSEError) return null;
+      if (error instanceof errors.JOSEError) {
+        return null;
+      }
+
       throw error;
     }
   }

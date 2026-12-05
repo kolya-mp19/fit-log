@@ -8,9 +8,7 @@ const errors = {
   locked: 'Вход заблокирован. Для разблокировки обратитесь к администратору.',
 };
 export function LoginForm() {
-  const [state, setState] = useState<
-    'idle' | 'pending' | 'invalid-email' | 'invalid-password'
-  >('idle');
+  const [state, setState] = useState<'idle' | 'pending' | 'invalid-email' | 'invalid-password'>('idle');
   const pending = state === 'pending';
   const invalidEmail = state === 'invalid-email';
   const invalidPassword = state === 'invalid-password';
@@ -18,14 +16,24 @@ export function LoginForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+
+    if (pending) {
+      return;
+    }
+
     const data = new FormData(event.currentTarget);
     const email = data.get('email');
     const password = data.get('password');
-    if (typeof email !== 'string' || typeof password !== 'string') return;
+
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      return;
+    }
+
     setState('pending');
+
     try {
       const result = await logIn(email.trim(), password);
+
       if (result === 'accepted') {
         window.location.replace('/calendar');
       } else if (result === 'invalid-email' || result === 'invalid-password') {
@@ -57,7 +65,9 @@ export function LoginForm() {
             aria-invalid={invalidEmail}
             aria-describedby={invalidEmail ? 'login-email-error' : undefined}
             onChange={() => {
-              if (invalidEmail) setState('idle');
+              if (invalidEmail) {
+                setState('idle');
+              }
             }}
           />
           {invalidEmail && (
@@ -76,11 +86,11 @@ export function LoginForm() {
             readOnly={pending}
             status={invalidPassword ? 'error' : undefined}
             aria-invalid={invalidPassword}
-            aria-describedby={
-              invalidPassword ? 'login-password-error' : undefined
-            }
+            aria-describedby={invalidPassword ? 'login-password-error' : undefined}
             onChange={() => {
-              if (invalidPassword) setState('idle');
+              if (invalidPassword) {
+                setState('idle');
+              }
             }}
           />
           {invalidPassword && (
@@ -89,13 +99,7 @@ export function LoginForm() {
             </p>
           )}
         </div>
-        <Button
-          type="primary"
-          htmlType="submit"
-          block
-          loading={pending}
-          disabled={pending}
-        >
+        <Button type="primary" htmlType="submit" block loading={pending} disabled={pending}>
           Войти
         </Button>
       </form>

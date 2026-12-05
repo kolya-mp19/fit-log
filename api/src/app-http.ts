@@ -39,6 +39,7 @@ class ApiExceptionFilter extends BaseExceptionFilter<unknown> {
 
   override catch(exception: unknown, host: ArgumentsHost) {
     const request = host.switchToHttp().getRequest<Request>();
+
     if (!apiPath.test(request.originalUrl)) {
       super.catch(exception, host);
       return;
@@ -47,23 +48,19 @@ class ApiExceptionFilter extends BaseExceptionFilter<unknown> {
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
       const error = apiErrorSchema.safeParse(exception.getResponse());
-      const body = error.success
-        ? error.data
-        : { code: exception.errorCode ?? HttpStatus[status] ?? 'HTTP_ERROR' };
+      const body = error.success ? error.data : { code: exception.errorCode ?? HttpStatus[status] ?? 'HTTP_ERROR' };
+
       super.catch(new HttpException(body, status), host);
       return;
     }
 
-    const status = this.isHttpError(exception)
-      ? exception.statusCode
-      : HttpStatus.INTERNAL_SERVER_ERROR;
+    const status = this.isHttpError(exception) ? exception.statusCode : HttpStatus.INTERNAL_SERVER_ERROR;
+
     if (status >= 500) {
       this.logger.error(exception);
     }
-    super.catch(
-      new HttpException({ code: HttpStatus[status] ?? 'HTTP_ERROR' }, status),
-      host,
-    );
+
+    super.catch(new HttpException({ code: HttpStatus[status] ?? 'HTTP_ERROR' }, status), host);
   }
 }
 
@@ -83,6 +80,7 @@ export function configureHttpApp(app: INestApplication) {
             code: 'INVALID_VALUE',
           })),
         } satisfies z.infer<typeof apiErrorSchema>;
+
         return new BadRequestException(error);
       },
     }),

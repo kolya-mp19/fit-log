@@ -4,23 +4,27 @@ export class AdminSessions {
   private readonly expirations = new Map<string, number>();
 
   constructor(
-    private readonly verifyCredentials: (
-      login: string,
-      password: string,
-    ) => boolean,
+    private readonly verifyCredentials: (login: string, password: string) => boolean,
     private readonly createToken: () => string,
     private readonly now: () => number,
   ) {}
 
   logIn(login: string, password: string) {
-    if (!this.verifyCredentials(login, password)) return null;
+    if (!this.verifyCredentials(login, password)) {
+      return null;
+    }
+
     const now = this.now();
     for (const [token, expires] of this.expirations) {
-      if (expires <= now) this.expirations.delete(token);
+      if (expires <= now) {
+        this.expirations.delete(token);
+      }
     }
+
     const expiresAt = now + sessionLifetimeMs;
     const token = this.createToken();
     this.expirations.set(token, expiresAt);
+
     return { token, expiresAt };
   }
 
@@ -30,6 +34,8 @@ export class AdminSessions {
   }
 
   logOut(token: string | undefined) {
-    if (token !== undefined) this.expirations.delete(token);
+    if (token !== undefined) {
+      this.expirations.delete(token);
+    }
   }
 }

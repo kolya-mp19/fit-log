@@ -13,8 +13,7 @@ import { AdminExercisesController } from './presentation/admin-exercises.control
     {
       provide: ExerciseCatalog,
       inject: [PrismaService],
-      useFactory: (prisma: PrismaService) =>
-        new ExerciseCatalog(new PrismaExerciseRepository(prisma)),
+      useFactory: (prisma: PrismaService) => new ExerciseCatalog(new PrismaExerciseRepository(prisma)),
     },
   ],
 })

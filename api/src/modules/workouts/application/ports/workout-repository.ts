@@ -13,14 +13,7 @@ export interface WorkoutEdit {
 export type WorkoutDetails = CalendarWorkout & WorkoutEdit;
 export interface WorkoutRepository {
   findOwned(athleteId: number, id: number): Promise<WorkoutDetails | null>;
-  updateUnfinished(
-    athleteId: number,
-    id: number,
-    edit: WorkoutEdit,
-  ): Promise<WorkoutDetails | null>;
+  updateUnfinished(athleteId: number, id: number, edit: WorkoutEdit): Promise<WorkoutDetails | null>;
   list(athleteId: number, start: Date, end: Date): Promise<CalendarWorkout[]>;
-  create(
-    athleteId: number,
-    workout: NewWorkout,
-  ): Promise<CalendarWorkout | null>;
+  create(athleteId: number, workout: NewWorkout): Promise<CalendarWorkout | null>;
 }

@@ -6,8 +6,7 @@
 
 .hero,
 .panel {
-  padding-inline: max(16px, env(safe-area-inset-left))
-    max(16px, env(safe-area-inset-right));
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
 }
 
 .hero {
@@ -99,9 +98,11 @@
   .plan {
     animation: markPlan 0.7s cubic-bezier(0.6, 0, 0.2, 1) 1.1s both;
   }
+
   .plan::after {
     animation: strike 0.35s ease-out 1.75s both;
   }
+
   .fact {
     animation: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 1.65s both;
   }
@@ -112,11 +113,13 @@
     transform: none;
   }
 }
+
 @keyframes strike {
   from {
     transform: scaleX(0);
   }
 }
+
 @keyframes stamp {
   from {
     opacity: 0;
@@ -152,20 +155,25 @@
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
   }
+
   .hero {
     gap: 28px;
     padding-block: 20px 28px;
   }
+
   .lift {
     gap: 12px;
   }
+
   .liftLine {
     font-size: clamp(72px, 24vw, 120px);
   }
+
   .caption,
   .note {
     font-size: 16px;
   }
+
   .panel {
     padding-block: 28px 40px;
   }

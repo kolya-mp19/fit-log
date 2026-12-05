@@ -39,9 +39,11 @@ const missingWorkout = { code: 'WORKOUT_NOT_FOUND' } as const;
 const missingWorkoutResponse = {
   standardSchema: z.object({ code: z.literal(missingWorkout.code) }),
 };
+
 const ownerChangedResponse = {
   standardSchema: z.object({ code: z.literal('DIARY_OWNER_CHANGED') }),
 };
+
 const writeForbiddenResponse = {
   standardSchema: z.object({
     code: z.enum(['FORBIDDEN', 'DIARY_OWNER_CHANGED']),
@@ -53,10 +55,7 @@ const writeForbiddenResponse = {
   standardSchema: z.object({ code: z.literal('UNAUTHORIZED') }),
 })
 @ApiBadRequestResponse({
-  standardSchema: z.discriminatedUnion('code', [
-    validationErrorSchema,
-    badRequestSchema,
-  ]),
+  standardSchema: z.discriminatedUnion('code', [validationErrorSchema, badRequestSchema]),
 })
 @ApiInternalServerErrorResponse({
   standardSchema: z.object({ code: z.literal('INTERNAL_SERVER_ERROR') }),
@@ -78,6 +77,7 @@ export class WorkoutsController {
     @Query('month', { schema: monthSchema }) month: string,
   ) {
     const ownerId = await this.access.requireDiaryOwner(cookies, athleteId);
+
     return this.calendar.listMonth(ownerId, month);
   }
 
@@ -97,9 +97,13 @@ export class WorkoutsController {
   ) {
     this.access.verifyOrigin(origin);
     const ownerId = await this.access.requireDiaryOwner(cookies, athleteId);
+
     const workout = await this.calendar.create(ownerId, body);
-    if (!workout)
+
+    if (!workout) {
       throw new ConflictException({ code: 'WORKOUT_DATE_OCCUPIED' });
+    }
+
     return workout;
   }
 
@@ -114,8 +118,13 @@ export class WorkoutsController {
     @Headers('cookie') cookies: string | undefined,
   ) {
     const ownerId = await this.access.requireDiaryOwner(cookies, athleteId);
+
     const workout = await this.calendar.findOwned(ownerId, workoutId);
-    if (!workout) throw new NotFoundException(missingWorkout);
+
+    if (!workout) {
+      throw new NotFoundException(missingWorkout);
+    }
+
     return workout;
   }
 
@@ -134,8 +143,13 @@ export class WorkoutsController {
   ) {
     this.access.verifyOrigin(origin);
     const ownerId = await this.access.requireDiaryOwner(cookies, athleteId);
+
     const result = await this.calendar.edit(ownerId, workoutId, body);
-    if (!result) throw new NotFoundException(missingWorkout);
+
+    if (!result) {
+      throw new NotFoundException(missingWorkout);
+    }
+
     return result;
   }
 }

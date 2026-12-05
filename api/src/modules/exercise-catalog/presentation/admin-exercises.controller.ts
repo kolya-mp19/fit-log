@@ -24,19 +24,13 @@ import {
 } from '@nestjs/swagger';
 import { z } from 'zod';
 import { badRequestSchema, validationErrorSchema } from '../../../app-http.js';
-import {
-  AdminGuard,
-  adminCookie,
-} from '../../admin-access/admin-access.module.js';
+import { AdminGuard, adminCookie } from '../../admin-access/admin-access.module.js';
 import { ExerciseCatalog } from '../application/exercise-catalog.js';
-import {
-  catalogExerciseSchema,
-  createExerciseSchema,
-  exerciseIdSchema,
-} from '../validation/catalog-exercise.schema.js';
+import { catalogExerciseSchema, createExerciseSchema, exerciseIdSchema } from '../validation/catalog-exercise.schema.js';
 
 const nameTaken = 'EXERCISE_NAME_TAKEN';
 const exerciseNotFound = { code: 'EXERCISE_NOT_FOUND' } as const;
+
 const writeForbiddenResponse = {
   standardSchema: z.object({ code: z.literal('FORBIDDEN') }),
 };
@@ -64,10 +58,7 @@ export class AdminExercisesController {
   @Header('Cache-Control', 'no-store')
   @ApiCreatedResponse({ standardSchema: catalogExerciseSchema })
   @ApiBadRequestResponse({
-    standardSchema: z.discriminatedUnion('code', [
-      validationErrorSchema,
-      badRequestSchema,
-    ]),
+    standardSchema: z.discriminatedUnion('code', [validationErrorSchema, badRequestSchema]),
   })
   @ApiForbiddenResponse(writeForbiddenResponse)
   @ApiConflictResponse({
@@ -80,18 +71,21 @@ export class AdminExercisesController {
     body: z.infer<typeof createExerciseSchema>,
   ) {
     const result = await this.catalog.create(body);
+
     if (result === 'invalid-weight') {
       throw new BadRequestException({
         code: 'VALIDATION_ERROR',
         fieldErrors: [{ path: ['weightPerSide'], code: 'BODYWEIGHT_PER_SIDE' }],
       });
     }
+
     if (result === 'name-taken') {
       throw new ConflictException({
         code: nameTaken,
         fieldErrors: [{ path: ['name'], code: nameTaken }],
       });
     }
+
     return result;
   }
 
@@ -103,11 +97,13 @@ export class AdminExercisesController {
   @ApiNotFoundResponse({
     standardSchema: z.object({ code: z.literal(exerciseNotFound.code) }),
   })
-  async archive(
-    @Param('exerciseId', { schema: exerciseIdSchema }) exerciseId: number,
-  ) {
+  async archive(@Param('exerciseId', { schema: exerciseIdSchema }) exerciseId: number) {
     const archived = await this.catalog.archive(exerciseId);
-    if (!archived) throw new NotFoundException(exerciseNotFound);
+
+    if (!archived) {
+      throw new NotFoundException(exerciseNotFound);
+    }
+
     return archived;
   }
 }

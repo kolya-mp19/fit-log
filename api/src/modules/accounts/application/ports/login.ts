@@ -1,8 +1,4 @@
-import type {
-  AttemptOutcome,
-  LoginAttemptState,
-  LoginDecision,
-} from '../../domain/login-attempt.js';
+import type { AttemptOutcome, LoginAttemptState, LoginDecision } from '../../domain/login-attempt.js';
 
 export interface AthleteIdentity {
   id: number;
@@ -15,8 +11,5 @@ export interface LoginCredentials extends AthleteIdentity {
 
 export interface LoginRepository {
   findConfirmedCredentials(email: string): Promise<LoginCredentials | null>;
-  recordAttempt(
-    credentials: LoginCredentials,
-    decide: (current: LoginAttemptState) => LoginDecision,
-  ): Promise<AttemptOutcome>;
+  recordAttempt(credentials: LoginCredentials, decide: (current: LoginAttemptState) => LoginDecision): Promise<AttemptOutcome>;
 }

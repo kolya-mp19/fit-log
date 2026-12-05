@@ -2,44 +2,49 @@ import { useState, type FormEvent } from 'react';
 import { Button, Input, StackedForm } from '../../../shared/ui-kit';
 import { createWorkout } from '../api/create-workout';
 
-type CreatedWorkout = Exclude<
-  Awaited<ReturnType<typeof createWorkout>>,
-  string
->;
+type CreatedWorkout = Exclude<Awaited<ReturnType<typeof createWorkout>>, string>;
 
-export function CreateWorkoutForm({
-  athleteId,
-  date,
-  onCreated,
-  onReload,
-}: {
+type CreateWorkoutFormProps = {
   athleteId: number;
   date: string;
   onCreated: (workout: CreatedWorkout) => void;
   onReload: () => void;
-}) {
+};
+
+export function CreateWorkoutForm({ athleteId, date, onCreated, onReload }: CreateWorkoutFormProps) {
   const [title, setTitle] = useState('');
-  const [error, setError] = useState<'title' | 'occupied' | 'failed' | null>(
-    null,
-  );
+  const [error, setError] = useState<'title' | 'occupied' | 'failed' | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || error === 'occupied') return;
+
+    if (saving || error === 'occupied') {
+      return;
+    }
+
     if (!title.trim()) {
       setError('title');
       return;
     }
+
     setSaving(true);
     setError(null);
+
     try {
       const result = await createWorkout(athleteId, date, title);
-      if (result === 'signed-out') window.location.replace('/login');
-      else if (result === 'athlete-changed') window.location.reload();
-      else if (result === 'occupied') setError('occupied');
-      else if (result === 'invalid-title') setError('title');
-      else onCreated(result);
+
+      if (result === 'signed-out') {
+        window.location.replace('/login');
+      } else if (result === 'athlete-changed') {
+        window.location.reload();
+      } else if (result === 'occupied') {
+        setError('occupied');
+      } else if (result === 'invalid-title') {
+        setError('title');
+      } else {
+        onCreated(result);
+      }
     } catch {
       setError('failed');
     } finally {
@@ -60,7 +65,10 @@ export function CreateWorkoutForm({
         status={error === 'title' ? 'error' : undefined}
         onChange={(event) => {
           setTitle(event.target.value);
-          if (error === 'title') setError(null);
+
+          if (error === 'title') {
+            setError(null);
+          }
         }}
       />
       {error === 'title' && (
@@ -68,9 +76,7 @@ export function CreateWorkoutForm({
           Введите название тренировки.
         </p>
       )}
-      {error === 'failed' && (
-        <p role="alert">Не удалось сохранить тренировку. Повторите попытку.</p>
-      )}
+      {error === 'failed' && <p role="alert">Не удалось сохранить тренировку. Повторите попытку.</p>}
       {error === 'occupied' ? (
         <>
           <p role="alert">На эту дату уже сохранена тренировка.</p>

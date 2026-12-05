@@ -1,16 +1,5 @@
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  HttpCode,
-  HttpStatus,
-  Post,
-} from '@nestjs/common';
-import {
-  ApiBadRequestResponse,
-  ApiInternalServerErrorResponse,
-  ApiNoContentResponse,
-} from '@nestjs/swagger';
+import { BadRequestException, Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { ApiBadRequestResponse, ApiInternalServerErrorResponse, ApiNoContentResponse } from '@nestjs/swagger';
 import { z } from 'zod';
 import { validationErrorSchema, badRequestSchema } from '../../../app-http.js';
 import { RequestAccountEmail } from '../application/use-cases/request-account-email.js';
@@ -21,10 +10,7 @@ import { accountEmailSchema } from '../validation/account-email.schema.js';
 @ApiNoContentResponse({ description: 'Запрос письма регистрации принят' })
 @ApiBadRequestResponse({
   description: 'Некорректный запрос',
-  standardSchema: z.discriminatedUnion('code', [
-    validationErrorSchema,
-    badRequestSchema,
-  ]),
+  standardSchema: z.discriminatedUnion('code', [validationErrorSchema, badRequestSchema]),
 })
 @ApiInternalServerErrorResponse({
   description: 'Не удалось обработать запрос',
@@ -52,21 +38,18 @@ export class RegistrationController {
     @Body({ schema: setPasswordByLinkSchema })
     body: z.infer<typeof setPasswordByLinkSchema>,
   ): Promise<void> {
-    const confirmed = await this.setPasswordByLink.execute(
-      body.token,
-      body.password,
-      'REGISTRATION',
-    );
-    if (!confirmed)
+    const confirmed = await this.setPasswordByLink.execute(body.token, body.password, 'REGISTRATION');
+
+    if (!confirmed) {
       throw new BadRequestException({ code: 'INVALID_CONFIRMATION_LINK' });
+    }
   }
 
   @Post('reset-password')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Новый пароль сохранён' })
   @ApiBadRequestResponse({
-    description:
-      'Некорректный запрос или недействительная ссылка восстановления',
+    description: 'Некорректный запрос или недействительная ссылка восстановления',
     standardSchema: z.discriminatedUnion('code', [
       validationErrorSchema,
       badRequestSchema,
@@ -77,12 +60,11 @@ export class RegistrationController {
     @Body({ schema: setPasswordByLinkSchema })
     body: z.infer<typeof setPasswordByLinkSchema>,
   ): Promise<void> {
-    const saved = await this.setPasswordByLink.execute(
-      body.token,
-      body.password,
-      'PASSWORD_RESET',
-    );
-    if (!saved) throw new BadRequestException({ code: 'INVALID_RESET_LINK' });
+    const saved = await this.setPasswordByLink.execute(body.token, body.password, 'PASSWORD_RESET');
+
+    if (!saved) {
+      throw new BadRequestException({ code: 'INVALID_RESET_LINK' });
+    }
   }
 
   @Post('register')

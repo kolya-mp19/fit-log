@@ -10,12 +10,7 @@ import {
   Res,
   UnauthorizedException,
 } from '@nestjs/common';
-import {
-  ApiBadRequestResponse,
-  ApiForbiddenResponse,
-  ApiNoContentResponse,
-  ApiUnauthorizedResponse,
-} from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiForbiddenResponse, ApiNoContentResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { parseCookie } from 'cookie';
 import type { Response } from 'express';
 import { z } from 'zod';
@@ -42,10 +37,7 @@ export class AdminLoginController {
     description: 'Установлена HttpOnly cookie сессии администратора.',
   })
   @ApiBadRequestResponse({
-    standardSchema: z.discriminatedUnion('code', [
-      validationErrorSchema,
-      badRequestSchema,
-    ]),
+    standardSchema: z.discriminatedUnion('code', [validationErrorSchema, badRequestSchema]),
   })
   @ApiUnauthorizedResponse({
     standardSchema: z.object({ code: z.literal('UNAUTHORIZED') }),
@@ -56,8 +48,13 @@ export class AdminLoginController {
     @Res({ passthrough: true }) response: Response,
   ) {
     verifyWebOrigin(this.webOrigin, origin);
+
     const session = this.sessions.logIn(body.login, body.password);
-    if (!session) throw new UnauthorizedException({ code: 'UNAUTHORIZED' });
+
+    if (!session) {
+      throw new UnauthorizedException({ code: 'UNAUTHORIZED' });
+    }
+
     response.cookie(adminCookie, session.token, {
       ...this.cookieOptions,
       expires: new Date(session.expiresAt),
@@ -74,6 +71,7 @@ export class AdminLoginController {
     @Res({ passthrough: true }) response: Response,
   ) {
     verifyWebOrigin(this.webOrigin, origin);
+
     this.sessions.logOut(parseCookie(cookies ?? '')[adminCookie]);
     response.clearCookie(adminCookie, this.cookieOptions);
   }

@@ -9,29 +9,32 @@ interface ArchiveExerciseButtonProps {
   onSessionExpired: () => void;
 }
 
-export function ArchiveExerciseButton({
-  exercise,
-  onArchived,
-  onSessionExpired,
-}: ArchiveExerciseButtonProps) {
+export function ArchiveExerciseButton({ exercise, onArchived, onSessionExpired }: ArchiveExerciseButtonProps) {
   const [pending, setPending] = useState(false);
   const showError = useErrorToast();
 
   async function archiveExercise() {
-    if (pending) return;
+    if (pending) {
+      return;
+    }
+
     setPending(true);
+
     try {
-      const { data, response } = await apiClient.PUT(
-        '/api/admin/exercises/{exerciseId}/archive',
-        { params: { path: { exerciseId: String(exercise.id) } } },
-      );
-      if (data) onArchived(data);
-      else if (response.status === 401) {
+      const { data, response } = await apiClient.PUT('/api/admin/exercises/{exerciseId}/archive', {
+        params: { path: { exerciseId: String(exercise.id) } },
+      });
+
+      if (data) {
+        onArchived(data);
+      } else if (response.status === 401) {
         showError('Сессия истекла. Войдите снова.');
         onSessionExpired();
-      } else if (response.status === 404)
+      } else if (response.status === 404) {
         showError('Упражнение не найдено. Обновите страницу.');
-      else throw new Error('Failed to archive exercise');
+      } else {
+        throw new Error('Failed to archive exercise');
+      }
     } catch {
       showError('Не удалось архивировать упражнение. Повторите попытку.');
     } finally {
@@ -40,11 +43,7 @@ export function ArchiveExerciseButton({
   }
 
   return (
-    <Button
-      aria-label={`Архивировать упражнение «${exercise.name}»`}
-      loading={pending}
-      onClick={archiveExercise}
-    >
+    <Button aria-label={`Архивировать упражнение «${exercise.name}»`} loading={pending} onClick={archiveExercise}>
       Архивировать
     </Button>
   );

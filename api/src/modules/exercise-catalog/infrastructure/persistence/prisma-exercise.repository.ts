@@ -1,8 +1,5 @@
 import type { PrismaService } from '../../../database/prisma.service.js';
-import type {
-  ExerciseRepository,
-  NewExercise,
-} from '../../application/ports/exercise-repository.js';
+import type { ExerciseRepository, NewExercise } from '../../application/ports/exercise-repository.js';
 
 const catalogFields = {
   id: true,
@@ -29,6 +26,7 @@ export class PrismaExerciseRepository implements ExerciseRepository {
       skipDuplicates: true,
       select: catalogFields,
     });
+
     return saved ?? null;
   }
 
@@ -38,6 +36,7 @@ export class PrismaExerciseRepository implements ExerciseRepository {
       data: { isArchived: true },
       select: catalogFields,
     });
+
     return archived ?? null;
   }
 }

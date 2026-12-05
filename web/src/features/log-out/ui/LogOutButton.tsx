@@ -7,8 +7,12 @@ export function LogOutButton() {
   const showError = useErrorToast();
 
   async function handleLogOut() {
-    if (pending) return;
+    if (pending) {
+      return;
+    }
+
     setPending(true);
+
     try {
       await logOut();
       window.location.replace('/login');
@@ -19,11 +23,7 @@ export function LogOutButton() {
   }
 
   return (
-    <Button
-      onClick={() => void handleLogOut()}
-      loading={pending}
-      disabled={pending}
-    >
+    <Button onClick={() => void handleLogOut()} loading={pending} disabled={pending}>
       Выйти
     </Button>
   );

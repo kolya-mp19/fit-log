@@ -15,17 +15,16 @@ const app = await NestFactory.create(AppModule, {
 
 try {
   configureHttpApp(app);
+
   const config = new DocumentBuilder()
     .setTitle('Fit Log API')
     .addCookieAuth(accessCookie)
     .addCookieAuth(refreshCookie, undefined, refreshCookie)
     .addCookieAuth(adminCookie, undefined, adminCookie)
     .build();
+
   const document = SwaggerModule.createDocument(app, config);
-  await writeFile(
-    new URL('./openapi.json', import.meta.url),
-    JSON.stringify(document, null, 2) + '\n',
-  );
+  await writeFile(new URL('./openapi.json', import.meta.url), JSON.stringify(document, null, 2) + '\n');
 } finally {
   await app.close();
 }

@@ -1,9 +1,5 @@
 import type { PrismaService } from '../../../database/prisma.service.js';
-import type {
-  NewWorkout,
-  WorkoutEdit,
-  WorkoutRepository,
-} from '../../application/ports/workout-repository.js';
+import type { NewWorkout, WorkoutEdit, WorkoutRepository } from '../../application/ports/workout-repository.js';
 
 const calendarFields = {
   id: true,
@@ -26,6 +22,7 @@ export class PrismaWorkoutRepository implements WorkoutRepository {
       where: { id, athleteId },
       select: detailsFields,
     });
+
     return row ? toCalendarWorkout(row) : null;
   }
 
@@ -38,6 +35,7 @@ export class PrismaWorkoutRepository implements WorkoutRepository {
       },
       select: detailsFields,
     });
+
     return row ? toCalendarWorkout(row) : null;
   }
 
@@ -47,6 +45,7 @@ export class PrismaWorkoutRepository implements WorkoutRepository {
       select: calendarFields,
       orderBy: { date: 'asc' },
     });
+
     return rows.map(toCalendarWorkout);
   }
 
@@ -56,6 +55,7 @@ export class PrismaWorkoutRepository implements WorkoutRepository {
       skipDuplicates: true,
       select: calendarFields,
     });
+
     return row ? toCalendarWorkout(row) : null;
   }
 }
