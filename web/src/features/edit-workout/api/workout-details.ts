@@ -18,7 +18,7 @@ export async function loadWorkout(athleteId: number, workoutId: number, signal: 
     signal,
   );
 
-  if (data) {
+  if (data && Array.isArray(data.exercises) && Array.isArray(data.availableExercises)) {
     return data;
   }
 
