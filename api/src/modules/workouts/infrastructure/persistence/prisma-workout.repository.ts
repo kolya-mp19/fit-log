@@ -1,7 +1,12 @@
 import type { PrismaService } from '../../../database/prisma.service.js';
 import type { Prisma } from '../../../../generated/prisma/client.js';
 import type { ExerciseCatalogReader } from '../../../exercise-catalog/index.js';
-import type { NewWorkout, WorkoutEditTransaction, WorkoutRepository } from '../../application/ports/workout-repository.js';
+import type {
+  NewWorkout,
+  WorkoutCompletionTransaction,
+  WorkoutEditTransaction,
+  WorkoutRepository,
+} from '../../application/ports/workout-repository.js';
 
 const calendarFields = {
   id: true,
@@ -126,6 +131,31 @@ export class PrismaWorkoutRepository implements WorkoutRepository {
         },
       });
     });
+  }
+
+  completeTransaction<T>(run: (tx: WorkoutCompletionTransaction) => Promise<T>) {
+    return this.prisma.$transaction(
+      (db) => {
+        const catalog = this.createCatalogReader(db);
+        return run({
+          loadOwned: (athleteId, id) => findOwnedWorkout(db, catalog, athleteId, id),
+          async markCompleted(athleteId, id) {
+            // Условное обновление защищает отметку от повторного запроса и гонки с редактированием.
+            const updated = await db.workoutSession.updateMany({
+              where: { id, athleteId, isCompleted: false },
+              data: { isCompleted: true },
+            });
+
+            if (!updated.count) {
+              return null;
+            }
+
+            return findOwnedWorkout(db, catalog, athleteId, id);
+          },
+        });
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
   }
 
   async list(athleteId: number, start: Date, end: Date) {

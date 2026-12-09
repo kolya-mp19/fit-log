@@ -279,6 +279,22 @@ export interface paths {
         patch: operations["WorkoutsController_edit"];
         trace?: never;
     };
+    "/api/athletes/{athleteId}/workouts/{workoutId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkoutsController_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1578,6 +1594,124 @@ export interface operations {
                     } | {
                         /** @enum {string} */
                         code: "BAD_REQUEST";
+                    };
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "UNAUTHORIZED";
+                    };
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "FORBIDDEN" | "DIARY_OWNER_CHANGED";
+                    };
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "WORKOUT_NOT_FOUND";
+                    };
+                };
+            };
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "INTERNAL_SERVER_ERROR";
+                    };
+                };
+            };
+        };
+    };
+    WorkoutsController_complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                athleteId: string;
+                workoutId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        /** Format: date */
+                        date: string;
+                        title: string;
+                        isCompleted: boolean;
+                        note: string | null;
+                        exercises: {
+                            isWarmup: boolean;
+                            position: number;
+                            exercise: {
+                                name: string;
+                                /** @enum {string} */
+                                unit: "REPETITIONS" | "SECONDS";
+                                weightPerSide: boolean;
+                                isBodyweight: boolean;
+                                id: number;
+                                isArchived: boolean;
+                            };
+                            sets: {
+                                quantity: number;
+                                weightKg: number | null;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_ERROR";
+                        fieldErrors: {
+                            path: (string | number)[];
+                            code: string;
+                        }[];
+                    } | {
+                        /** @enum {string} */
+                        code: "BAD_REQUEST";
+                    } | {
+                        /** @enum {string} */
+                        code: "COMPLETION_FUTURE_DATE";
+                    } | {
+                        /** @enum {string} */
+                        code: "COMPLETION_BLOCKED";
+                        fieldErrors: {
+                            path: (string | number)[];
+                            code: string;
+                        }[];
                     };
                 };
             };

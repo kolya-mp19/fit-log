@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { WorkoutCalendar } from './workout-calendar.js';
-import type { WorkoutEditTransaction } from './ports/workout-repository.js';
+import type { WorkoutDetails, WorkoutEditTransaction } from './ports/workout-repository.js';
+import { WorkoutNotCompletable } from '../domain/completion.js';
 import type { WorkoutEntry } from '../domain/section-additions.js';
 import type { SetChange } from '../domain/workout-sets.js';
 
@@ -36,13 +37,47 @@ function editingCalendar() {
       return readWorkout();
     }),
   };
-  const calendar = new WorkoutCalendar({
-    list: vi.fn(),
-    create: vi.fn(),
-    findOwned: async () => readWorkout(),
-    catalog,
-    editTransaction: (run) => run(tx),
-  });
+  const calendar = new WorkoutCalendar(
+    {
+      list: vi.fn(),
+      create: vi.fn(),
+      findOwned: async () => readWorkout(),
+      catalog,
+      editTransaction: (run) => run(tx),
+      completeTransaction: vi.fn(),
+    },
+    () => '2026-12-09',
+  );
+  return { calendar, tx };
+}
+
+const completableWorkout: WorkoutDetails = {
+  id: 5,
+  date: '2026-12-09',
+  isCompleted: false,
+  title: 'Вечер',
+  note: null,
+  exercises: [{ isWarmup: false, position: 0, exercise: press, sets: [{ quantity: 8, weightKg: 60 }] }],
+};
+
+function completingCalendar(workout: WorkoutDetails | null, options: { today?: string; marked?: WorkoutDetails | null } = {}) {
+  const tx = {
+    loadOwned: vi.fn(async () => workout),
+    markCompleted: vi.fn(async () =>
+      options.marked !== undefined ? options.marked : workout && { ...workout, isCompleted: true },
+    ),
+  };
+  const calendar = new WorkoutCalendar(
+    {
+      list: vi.fn(),
+      create: vi.fn(),
+      findOwned: vi.fn(),
+      catalog: { listActiveExercises: vi.fn() },
+      editTransaction: vi.fn(),
+      completeTransaction: (run) => run(tx),
+    },
+    () => options.today ?? '2026-12-09',
+  );
   return { calendar, tx };
 }
 
@@ -93,13 +128,17 @@ it('returns the saved title and note of the owner’s workout', async () => {
     return { ...edit, id, date: '2026-12-04', isCompleted: false, exercises: [] };
   };
 
-  const calendar = new WorkoutCalendar({
-    list: vi.fn(),
-    create: vi.fn(),
-    findOwned: vi.fn(),
-    catalog: { listActiveExercises: vi.fn() },
-    editTransaction: (run) => run({ updateUnfinished, catalog: { listActiveExercises: vi.fn() }, saveExercises: vi.fn() }),
-  });
+  const calendar = new WorkoutCalendar(
+    {
+      list: vi.fn(),
+      create: vi.fn(),
+      findOwned: vi.fn(),
+      catalog: { listActiveExercises: vi.fn() },
+      editTransaction: (run) => run({ updateUnfinished, catalog: { listActiveExercises: vi.fn() }, saveExercises: vi.fn() }),
+      completeTransaction: vi.fn(),
+    },
+    () => '2026-12-09',
+  );
 
   expect(await calendar.edit(23, 5, { title: 'Вечер', note: 'Легко' })).toEqual({
     id: 5,
@@ -158,14 +197,60 @@ it('loads only the signed-in athlete’s selected month across the year boundary
   };
 
   const list = vi.fn().mockResolvedValue([personalWorkout]);
-  const calendar = new WorkoutCalendar({
-    list,
-    create: vi.fn(),
-    findOwned: vi.fn(),
-    catalog: { listActiveExercises: vi.fn() },
-    editTransaction: vi.fn(),
-  });
+  const calendar = new WorkoutCalendar(
+    {
+      list,
+      create: vi.fn(),
+      findOwned: vi.fn(),
+      catalog: { listActiveExercises: vi.fn() },
+      editTransaction: vi.fn(),
+      completeTransaction: vi.fn(),
+    },
+    () => '2026-12-09',
+  );
 
   expect(await calendar.listMonth(23, '2026-12')).toEqual([personalWorkout]);
   expect(list).toHaveBeenCalledWith(23, new Date('2026-12-01'), new Date('2027-01-01'));
+});
+
+it('marks the owner workout completed and returns the updated details', async () => {
+  const { calendar, tx } = completingCalendar(completableWorkout);
+
+  expect(await calendar.complete(23, 5)).toEqual({ ...completableWorkout, isCompleted: true });
+  expect(tx.markCompleted).toHaveBeenCalledWith(23, 5);
+});
+
+it('returns null when the athlete does not own the workout', async () => {
+  const { calendar, tx } = completingCalendar(null);
+
+  expect(await calendar.complete(23, 5)).toBeNull();
+  expect(tx.markCompleted).not.toHaveBeenCalled();
+});
+
+it('throws before marking when a main set lacks a positive weight', async () => {
+  const workout = {
+    ...completableWorkout,
+    exercises: [{ isWarmup: false, position: 0, exercise: press, sets: [{ quantity: 8, weightKg: null }] }],
+  };
+  const { calendar, tx } = completingCalendar(workout);
+
+  const rejected = calendar.complete(23, 5);
+  await expect(rejected).rejects.toBeInstanceOf(WorkoutNotCompletable);
+  await expect(rejected).rejects.toMatchObject({
+    problems: [{ reason: 'POSITIVE_WEIGHT_REQUIRED', exerciseId: 9, setIndex: 0 }],
+  });
+  expect(tx.markCompleted).not.toHaveBeenCalled();
+});
+
+it('rejects a workout dated after the current local date', async () => {
+  const { calendar, tx } = completingCalendar(completableWorkout, { today: '2026-12-08' });
+
+  await expect(calendar.complete(23, 5)).rejects.toMatchObject({ problems: [{ reason: 'FUTURE_DATE' }] });
+  expect(tx.markCompleted).not.toHaveBeenCalled();
+});
+
+it('returns null when the conditional mark finds no unfinished workout', async () => {
+  const { calendar } = completingCalendar(completableWorkout, { marked: null });
+
+  expect(await calendar.complete(23, 5)).toBeNull();
 });

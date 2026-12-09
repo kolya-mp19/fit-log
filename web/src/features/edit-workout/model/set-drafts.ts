@@ -6,13 +6,17 @@ export type EntryDraft = { exercise: CatalogExercise; isWarmup: boolean; sets: S
 export type SetField = 'quantity' | 'weightKg';
 export type SetErrors = Record<string, Partial<Record<SetField, string>>>;
 
+export function setDraftKey(isWarmup: boolean, exerciseId: number, index: number) {
+  return [isWarmup, exerciseId, index].join('-');
+}
+
 export function weightLabel(exercise: CatalogExercise) {
   return exercise.isBodyweight ? 'Дополнительный вес' : describeWeight(exercise);
 }
 
 export function getSetDrafts(entry: WorkoutDetails['exercises'][number]) {
   return entry.sets.map(({ quantity, weightKg }, index) => ({
-    key: [entry.isWarmup, entry.exercise.id, index].join('-'),
+    key: setDraftKey(entry.isWarmup, entry.exercise.id, index),
     quantity: String(quantity),
     weightKg: weightKg === null ? '' : String(weightKg).replace('.', ','),
   }));

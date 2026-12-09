@@ -7,6 +7,15 @@ import { WorkoutCalendar } from './application/workout-calendar.js';
 import { PrismaWorkoutRepository } from './infrastructure/persistence/prisma-workout.repository.js';
 import { WorkoutsController } from './presentation/workouts.controller.js';
 
+// Fit Log работает на машине атлета, поэтому локальная дата сервера совпадает с его календарём.
+function currentLocalDate() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 @Module({
   imports: [AccountsModule, DatabaseModule],
   controllers: [WorkoutsController],
@@ -15,7 +24,7 @@ import { WorkoutsController } from './presentation/workouts.controller.js';
     {
       provide: WorkoutCalendar,
       inject: [PrismaWorkoutRepository],
-      useFactory: (repository: WorkoutRepository) => new WorkoutCalendar(repository),
+      useFactory: (repository: WorkoutRepository) => new WorkoutCalendar(repository, currentLocalDate),
     },
   ],
 })
