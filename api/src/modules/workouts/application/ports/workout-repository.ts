@@ -28,10 +28,16 @@ export interface WorkoutEditTransaction {
   saveExercises(workoutId: number, additions: WorkoutEntry[], changes: SetChange[]): Promise<WorkoutDetails>;
 }
 
+export interface WorkoutCompletionTransaction {
+  loadOwned(athleteId: number, id: number): Promise<WorkoutDetails | null>;
+  markCompleted(athleteId: number, id: number): Promise<WorkoutDetails | null>;
+}
+
 export interface WorkoutRepository {
   findOwned(athleteId: number, id: number): Promise<WorkoutDetails | null>;
   catalog: ActiveExerciseReader;
   editTransaction<T>(run: (tx: WorkoutEditTransaction) => Promise<T>): Promise<T>;
+  completeTransaction<T>(run: (tx: WorkoutCompletionTransaction) => Promise<T>): Promise<T>;
   list(athleteId: number, start: Date, end: Date): Promise<CalendarWorkout[]>;
   create(athleteId: number, workout: NewWorkout): Promise<CalendarWorkout | null>;
 }

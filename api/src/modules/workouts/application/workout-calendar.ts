@@ -1,9 +1,32 @@
 import type { NewWorkout, WorkoutEdit, WorkoutRepository } from './ports/workout-repository.js';
+import { findCompletionProblems, WorkoutNotCompletable } from '../domain/completion.js';
 import { planSectionAdditions } from '../domain/section-additions.js';
 import { validateSetChanges } from '../domain/workout-sets.js';
 
+// Часы приложения: композиционный корень передаёт локальную календарную дату атлета.
+export type CurrentDate = () => string;
+
 export class WorkoutCalendar {
-  constructor(private readonly workouts: WorkoutRepository) {}
+  constructor(
+    private readonly workouts: WorkoutRepository,
+    private readonly currentDate: CurrentDate,
+  ) {}
+
+  async complete(athleteId: number, id: number) {
+    return this.workouts.completeTransaction(async (tx) => {
+      const workout = await tx.loadOwned(athleteId, id);
+      if (!workout) {
+        return null;
+      }
+
+      const problems = findCompletionProblems(workout, this.currentDate());
+      if (problems.length) {
+        throw new WorkoutNotCompletable(problems);
+      }
+
+      return tx.markCompleted(athleteId, id);
+    });
+  }
 
   async findOwned(athleteId: number, id: number) {
     const workout = await this.workouts.findOwned(athleteId, id);

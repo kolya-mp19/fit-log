@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Button, useErrorToast } from '../../../shared/ui-kit';
 import { loadWorkout, type WorkoutDetails, type WorkoutEditor } from '../api/workout-details';
+import type { CompletedWorkout } from '../api/complete-workout';
 import { ExerciseSection } from './ExerciseSection';
 import { EditWorkoutForm } from './EditWorkoutForm';
 import styles from './WorkoutDetailsPanel.module.css';
@@ -12,6 +13,7 @@ type WorkoutDetailsPanelProps = {
   saving: boolean;
   onSavingChange: (saving: boolean) => void;
   onSaved: (workout: WorkoutDetails) => void;
+  onCompleted: (workout: CompletedWorkout) => void;
 };
 
 export function WorkoutDetailsPanel({
@@ -21,6 +23,7 @@ export function WorkoutDetailsPanel({
   saving,
   onSavingChange,
   onSaved,
+  onCompleted,
 }: WorkoutDetailsPanelProps) {
   const [workout, setWorkout] = useState<WorkoutEditor | null>(null);
   const [failed, setFailed] = useState(false);
@@ -88,6 +91,13 @@ export function WorkoutDetailsPanel({
   }
 
   return (
-    <EditWorkoutForm athleteId={athleteId} workout={workout} saving={saving} onSavingChange={onSavingChange} onSaved={onSaved} />
+    <EditWorkoutForm
+      athleteId={athleteId}
+      workout={workout}
+      saving={saving}
+      onSavingChange={onSavingChange}
+      onSaved={onSaved}
+      onCompleted={onCompleted}
+    />
   );
 }

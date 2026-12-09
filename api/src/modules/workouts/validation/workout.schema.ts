@@ -42,3 +42,9 @@ export const workoutDetailsSchema = workoutSchema.extend({
   ),
 });
 export const workoutEditorSchema = workoutDetailsSchema.extend({ availableExercises: z.array(catalogExerciseSchema) });
+
+export const completionFutureDateSchema = z.object({ code: z.literal('COMPLETION_FUTURE_DATE') });
+export const completionBlockedSchema = z.object({
+  code: z.literal('COMPLETION_BLOCKED'),
+  fieldErrors: z.array(z.object({ path: z.array(z.union([z.string(), z.number()])), code: z.string() })),
+});

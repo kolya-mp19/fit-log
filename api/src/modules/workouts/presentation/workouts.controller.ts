@@ -6,6 +6,7 @@ import {
   Get,
   Header,
   Headers,
+  HttpCode,
   NotFoundException,
   Param,
   Patch,
@@ -26,10 +27,14 @@ import {
 import { z } from 'zod';
 import { badRequestSchema, validationErrorSchema } from '../../../app-http.js';
 import { AthleteHttpAccess } from '../../../http/athlete-http-access.js';
+import type { CompletionProblem } from '../domain/completion.js';
+import { WorkoutNotCompletable } from '../domain/completion.js';
 import { WorkoutCalendar } from '../application/workout-calendar.js';
 import { InvalidExerciseAddition } from '../domain/section-additions.js';
 import { InvalidSetChange } from '../domain/workout-sets.js';
 import {
+  completionBlockedSchema,
+  completionFutureDateSchema,
   createWorkoutSchema,
   editWorkoutSchema,
   monthSchema,
@@ -53,6 +58,21 @@ const writeForbiddenResponse = {
     code: z.enum(['FORBIDDEN', 'DIARY_OWNER_CHANGED']),
   }),
 };
+
+function completionError(problems: CompletionProblem[]) {
+  const [problem] = problems;
+  if (problem?.reason === 'FUTURE_DATE') {
+    return new BadRequestException({ code: 'COMPLETION_FUTURE_DATE' });
+  }
+
+  return new BadRequestException({
+    code: 'COMPLETION_BLOCKED',
+    fieldErrors: problems.map((problem) => ({
+      path: problem.reason === 'POSITIVE_WEIGHT_REQUIRED' ? ['main', problem.exerciseId, problem.setIndex] : ['main'],
+      code: problem.reason,
+    })),
+  });
+}
 
 @ApiCookieAuth()
 @ApiUnauthorizedResponse({
@@ -170,6 +190,49 @@ export class WorkoutsController {
           code: 'VALIDATION_ERROR',
           fieldErrors: [{ path: ['addedExercises', error.section, error.index], code: error.reason }],
         });
+      }
+
+      throw error;
+    }
+  }
+
+  @Post(':workoutId/complete')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: workoutDetailsSchema })
+  @ApiBadRequestResponse({
+    standardSchema: z.discriminatedUnion('code', [
+      validationErrorSchema,
+      badRequestSchema,
+      completionFutureDateSchema,
+      completionBlockedSchema,
+    ]),
+  })
+  @ApiForbiddenResponse(writeForbiddenResponse)
+  @ApiNotFoundResponse(missingWorkoutResponse)
+  @ApiInternalServerErrorResponse({
+    standardSchema: z.object({ code: z.literal('INTERNAL_SERVER_ERROR') }),
+  })
+  async complete(
+    @Param('athleteId') athleteId: string,
+    @Param('workoutId', { schema: workoutIdSchema }) workoutId: number,
+    @Headers('cookie') cookies: string | undefined,
+    @Headers('origin') origin: string | undefined,
+  ) {
+    this.access.verifyOrigin(origin);
+    const ownerId = await this.access.requireDiaryOwner(cookies, athleteId);
+
+    try {
+      const workout = await this.calendar.complete(ownerId, workoutId);
+
+      if (!workout) {
+        throw new NotFoundException(missingWorkout);
+      }
+
+      return workout;
+    } catch (error) {
+      if (error instanceof WorkoutNotCompletable) {
+        throw completionError(error.problems);
       }
 
       throw error;

@@ -171,6 +171,11 @@ function WorkoutMonth({ athleteId, day, onNavigate, onReload }: WorkoutMonthProp
                 setOpenDate(null);
                 showSuccess('Изменения сохранены.');
               }}
+              onCompleted={(updated) => {
+                updateCalendar(updated);
+                setOpenDate(null);
+                showSuccess('Тренировка завершена.');
+              }}
             />
           ) : (
             <CreateWorkoutForm
